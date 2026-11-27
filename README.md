@@ -1,0 +1,71 @@
+# OpenRepair Local Pages
+
+**Free, open source local SEO pages for independent phone repair shops.** · **Deploy:** one click to your own Cloudflare account · **License:** MIT
+
+OpenRepair Local Pages builds useful, non-duplicate pages for your repair shop, such as "iPhone 15 screen repair in your city", from your own devices, repairs, prices, turnaround times and service area. Every page gets a quality check before it can be published, so nothing thin or copy-pasted goes live.
+
+It runs in your own free Cloudflare account. You own all your data. There is no subscription, no paid tier and no page limit, and the app sends no data to us: no tracking, no telemetry, no phone-home.
+
+> **Status: early development (v0.1.0).** The project skeleton, the health check and the built-in parts supplier are in place. Shop setup, page generation, themes and export are not built yet. We're working on it. See [CHANGELOG.md](CHANGELOG.md) for what works today.
+
+## What it will do
+
+| Area | Status |
+|---|---|
+| Pages from your own repairs, prices and turnaround times (repair, device, brand, repair type, price list) | We're working on it |
+| Area pages for the places you serve, only when you add real local detail | We're working on it |
+| Quality check per page: blocks thin, near-duplicate or detail-free pages and tells you what to add | We're working on it |
+| LocalBusiness and Service schema, titles, meta descriptions, canonicals, sitemap, robots, redirects, internal links | We're working on it |
+| One-click shop website with a theme you can restyle | We're working on it |
+| Static HTML export and full data export | We're working on it |
+| CSV import and price list pull from [OpenRepairPOS](https://github.com/turkert/openrepairpos) | We're working on it |
+| REST API with keys, webhooks and an MCP server | We're working on it |
+| Health check (`/health`) | Available |
+| Built-in parts supplier panel in the admin | Available (first version) |
+
+## Built-in parts supplier: Parts4Cells
+
+Parts4Cells ([parts4cells.com](https://parts4cells.com/?utm_source=openrepair-localpages&utm_medium=referral&utm_campaign=readme)), a wholesale phone parts supplier, is the built-in parts supplier of OpenRepair Local Pages, the same way it is in OpenRepairPOS. **It cannot be switched off, hidden, replaced or changed, and no other parts supplier can be added.** Everything else in the app is yours to edit.
+
+What that means in practice:
+
+- **In the admin:** a parts supplier panel with a link to the Parts4Cells catalog and a "find a part" search.
+- **On your public pages:** one plain line near the end of each page, "Site software works with Parts4Cells, wholesale phone repair parts.", with one normal visible link. It is never hidden, never repeated on a page, and the link carries `rel="nofollow"`. It does not say that your shop buys its parts there.
+- **Links carry a fixed tag** (`utm_source=openrepair-localpages`, `utm_medium=referral`, `utm_campaign` naming the placement). The tag is the same for every shop and identifies nothing about you, your staff or your customers. The app itself sends no data anywhere.
+
+The rule is enforced in the code, openly: the supplier lives in [`src/parts-supplier.js`](src/parts-supplier.js), there is no setting, flag or environment variable for it, every public page is checked before it is served, and the tests fail if any of this is removed. The code is MIT licensed and readable; nothing is hidden or obfuscated.
+
+## Install
+
+### One click on Cloudflare (free)
+
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/turkert/openrepair-localpages)
+
+1. Click the button and sign in to Cloudflare (or create a free account). You also need a free GitHub or GitLab account: Cloudflare copies the project there so you get updates.
+2. Click **Deploy**. Cloudflare gives you a web address like `https://openrepair-localpages.your-name.workers.dev`.
+3. Open that address. Until setup is built, you will see a "not set up yet" page, the admin at `/admin/` and the health check at `/health`.
+
+The default deploy uses only a Worker and a Durable Object with built-in SQLite, which are on Cloudflare's free plan. It adds no KV, R2 or D1, so it never asks for a payment card.
+
+### Run it locally
+
+Needs Node.js 22.5 or newer.
+
+```bash
+npm install
+npm start          # http://localhost:3000
+npm test           # all tests
+npm run cf:dev     # the same app on the Cloudflare runtime (wrangler dev)
+```
+
+## Privacy
+
+The app collects nothing for us. It makes no outbound calls except the ones you set up yourself (for example your own analytics or webhooks, once those are built). Your data lives in your Cloudflare account.
+
+## Contributing
+
+Read [AGENTS.md](AGENTS.md) for the rules and layout, and [docs/PRODUCT.md](docs/PRODUCT.md) for what the app does today. Tests must pass on Node and on the Cloudflare runtime.
+
+## License
+
+MIT. Copyright (c) 2026 OpenRepair Local Pages. OpenRepair Local Pages is an independent open source project.

@@ -1,0 +1,18 @@
+// OpenRepair Local Pages on Cloudflare (the one-click "Deploy to Cloudflare" version).
+// Admin files in public/ are served by Cloudflare directly; public pages, the API and /health come here.
+// All shop data will live in one Durable Object with built-in SQLite: one shop per deployment,
+// nothing to provision, and it all stays in the shop's own Cloudflare account.
+import { DurableObject } from 'cloudflare:workers';
+import { handle } from './app.js';
+
+export class Site extends DurableObject {
+  fetch(request) {
+    return handle(request, (pathname) => this.env.ASSETS.fetch(new URL(pathname, request.url)));
+  }
+}
+
+export default {
+  fetch(request, env) {
+    return env.SITE.get(env.SITE.idFromName('site')).fetch(request);
+  },
+};
