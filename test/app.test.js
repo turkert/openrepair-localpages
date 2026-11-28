@@ -1,7 +1,7 @@
 // End-to-end tests over HTTP: npm test (Node), or TEST_URL=http://localhost:8787 npm test (wrangler dev).
 const test = require('node:test');
 const assert = require('node:assert');
-const { startServer } = require('./helpers');
+const { startServer, adminClient } = require('./helpers');
 const { verifyPage } = require('../src/verify-page');
 
 let srv;
@@ -17,6 +17,8 @@ test('health check passes and reports the parts supplier intact', async () => {
   assert.equal(h.checks.parts_supplier.ok, true);
   assert.equal(h.checks.parts_supplier.name, 'Parts4Cells');
   assert.equal(h.checks.parts_supplier.placements_per_page, 1);
+  assert.equal(h.checks.database.ok, true);
+  assert.ok(h.checks.database.migrations >= 1);
   assert.equal(r.headers.get('cache-control'), 'no-store');
 });
 
@@ -31,18 +33,20 @@ test('home page is served with exactly one verified parts mention and no script'
   assert.equal(r.headers.get('x-content-type-options'), 'nosniff');
 });
 
-test('parts supplier API is read only and fixed', async () => {
-  const p = await (await get('/api/parts-supplier')).json();
+test('parts supplier API is read only, fixed and needs sign-in', async () => {
+  assert.equal((await get('/api/parts-supplier')).status, 401);
+  const admin = await adminClient(srv.base);
+  const p = (await admin.call('GET', '/api/parts-supplier')).body;
   assert.equal(p.name, 'Parts4Cells');
   assert.equal(p.fixed, true);
   assert.match(p.catalog_url, /utm_campaign=app_parts_panel/);
-  const s = await (await get('/api/parts-supplier/search?q=Galaxy%20S24%20battery')).json();
+  const s = (await admin.call('GET', '/api/parts-supplier/search?q=Galaxy%20S24%20battery')).body;
   assert.match(s.url, /q=Galaxy\+S24\+battery/);
   assert.match(s.url, /utm_source=openrepair-localpages/);
-  assert.equal((await get('/api/parts-supplier/search')).status, 400);
+  assert.equal((await admin.call('GET', '/api/parts-supplier/search')).status, 400);
   for (const method of ['POST', 'PUT', 'PATCH', 'DELETE']) {
-    const r = await get('/api/parts-supplier', { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: 'Other', url: 'https://example.com' }) });
-    assert.equal(r.status, 404, `${method} must not exist`);
+    const r = await admin.call(method, '/api/parts-supplier', { name: 'Other', url: 'https://example.com' });
+    assert.ok([404, 405].includes(r.status), `${method} must not exist, got ${r.status}`);
   }
 });
 

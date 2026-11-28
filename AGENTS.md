@@ -11,7 +11,8 @@ npm install            # Node.js 22.5+ required
 npm start              # Node server on http://localhost:3000
 npm test               # all tests (node --test), must pass before any commit
 npm run cf:dev         # same app on the Cloudflare runtime (wrangler dev)
-TEST_URL=http://localhost:8787 npm test   # run the HTTP tests against wrangler dev
+npx wrangler dev --persist-to $(mktemp -d)   # wrangler dev with a fresh database
+TEST_URL=http://localhost:8787 npm test   # run the HTTP tests against it
 npm run cf:check       # wrangler deploy --dry-run (bundles without deploying)
 ```
 
@@ -23,6 +24,10 @@ npm run cf:check       # wrangler deploy --dry-run (bundles without deploying)
 | `src/verify-page.js` | Output verifier: every public page must carry the parts mention once, unchanged and visible |
 | `src/layout.js` | Built-in layout and "not set up yet" page; later the fallback when a theme fails the verifier |
 | `src/health.js` | Health check used at startup and by `/health` |
+| `src/db.js`, `src/drivers/` | SQLite through a small driver (Node `node:sqlite`, Durable Object SQLite); migrations. Add migrations at the end, never edit old ones |
+| `src/auth.js` | Users, roles (editor, manager, admin), sessions, API keys |
+| `src/settings.js` | Settings allow list. Never add a key for the parts supplier |
+| `src/api.js` | REST API router: access level per route, CSRF check, plain errors |
 | `src/app.js` | Framework-free fetch handler shared by both runtimes; security headers |
 | `server.js` / `src/worker.mjs` | Node.js entry / Cloudflare Worker and Durable Object entry |
 | `public/admin/` | Admin app (vanilla JS, no build step) |

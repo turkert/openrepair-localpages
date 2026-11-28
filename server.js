@@ -4,6 +4,13 @@
 const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
+const { setDriver, migrate } = require('./src/db');
+const { nodeDriver } = require('./src/drivers/node');
+
+const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
+setDriver(nodeDriver(process.env.DB_FILE || path.join(DATA_DIR, 'localpages.db')));
+migrate();
+
 const { handle } = require('./src/app');
 
 const PUBLIC = path.join(__dirname, 'public');
@@ -20,12 +27,19 @@ async function serveAsset(pathname) {
   } catch { return new Response('Not found', { status: 404 }); }
 }
 
+// Behind a reverse proxy set TRUST_PROXY=1 so the real client address and https scheme are used.
+// Without it forwarded headers are ignored, because anyone can forge them.
+const TRUST_PROXY = process.env.TRUST_PROXY === '1';
 const MAX_BODY = 6 * 1024 * 1024;
 
 const server = http.createServer(async (req, res) => {
   try {
+    const first = (h) => String(req.headers[h] || '').split(',')[0].trim();
+    const proto = TRUST_PROXY && first('x-forwarded-proto') ? first('x-forwarded-proto') : 'http';
+    const host = (TRUST_PROXY && first('x-forwarded-host')) || req.headers.host || 'localhost';
+    const ip = (TRUST_PROXY && (first('cf-connecting-ip') || first('x-forwarded-for'))) || req.socket.remoteAddress || '';
     let url;
-    try { url = new URL(`http://${req.headers.host || 'localhost'}${req.url}`).href; } catch { res.writeHead(400); return res.end('Bad request'); }
+    try { url = new URL(`${proto}://${host}${req.url}`).href; } catch { res.writeHead(400); return res.end('Bad request'); }
     const chunks = []; let size = 0;
     for await (const c of req) {
       size += c.length;
@@ -35,7 +49,7 @@ const server = http.createServer(async (req, res) => {
     const body = chunks.length && !['GET', 'HEAD'].includes(req.method) ? Buffer.concat(chunks) : undefined;
     const headers = new Headers();
     for (const [k, v] of Object.entries(req.headers)) headers.set(k, Array.isArray(v) ? v.join(', ') : v);
-    const response = await handle(new Request(url, { method: req.method, headers, body, redirect: 'manual' }), serveAsset);
+    const response = await handle(new Request(url, { method: req.method, headers, body, redirect: 'manual' }), serveAsset, ip);
     res.writeHead(response.status, Object.fromEntries(response.headers));
     res.end(Buffer.from(await response.arrayBuffer()));
   } catch (e) {

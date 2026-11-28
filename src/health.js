@@ -3,6 +3,7 @@
 const supplier = require('./parts-supplier');
 const { verifyPage } = require('./verify-page');
 const { notSetUpPage } = require('./layout');
+const db = require('./db');
 
 const UTM_KEYS = ['utm_source', 'utm_medium', 'utm_campaign'];
 
@@ -26,9 +27,16 @@ function partsSupplierCheck() {
   return { ok: problems.length === 0, name: supplier.NAME, placements_per_page: 1, problems };
 }
 
-function health() {
-  const parts = partsSupplierCheck();
-  return { ok: parts.ok, checks: { parts_supplier: parts } };
+// The database check is skipped only while no driver is set (the startup check runs before one is).
+function databaseCheck() {
+  if (!db.hasDriver()) return { ok: true, skipped: true };
+  try { const s = db.schemaStatus(); return { ok: s.ok, migrations: s.applied, expected: s.expected }; } catch (e) { return { ok: false, problem: `Database not ready: ${e.message}` }; }
 }
 
-module.exports = { health, partsSupplierCheck };
+function health() {
+  const parts = partsSupplierCheck();
+  const database = databaseCheck();
+  return { ok: parts.ok && database.ok, checks: { parts_supplier: parts, database } };
+}
+
+module.exports = { health, partsSupplierCheck, databaseCheck };

@@ -10,25 +10,90 @@
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
-<header><strong>OpenRepair Local Pages</strong> <span id="version" class="muted"></span></header>
+<header>
+  <strong>OpenRepair Local Pages</strong> <span id="version" class="muted"></span>
+  <span id="who" class="who" hidden><span id="who-name"></span> <button id="logout" type="button" class="link">Sign out</button></span>
+</header>
 <main id="main">
-  <h1>Admin</h1>
-  <p>Shop setup, data entry and page publishing are not built yet. We're working on it.</p>
+  <p id="loading">Loading...</p>
+  <p id="error" class="error" role="alert" hidden></p>
 
-  <section class="card" aria-labelledby="parts-title">
-    <h2 id="parts-title">Parts supplier</h2>
-    <p id="parts-about">Loading...</p>
-    <p><a id="parts-catalog" href="#" target="_blank" rel="noopener">Open the Parts4Cells catalog</a></p>
-    <form id="parts-search">
-      <label for="parts-q">Find a part</label>
-      <input id="parts-q" name="q" placeholder="iPhone 15 screen" autocomplete="off" required>
-      <button type="submit">Search</button>
+  <section id="view-setup" hidden aria-labelledby="setup-title">
+    <h1 id="setup-title">Set up your site</h1>
+    <p>Create the owner account. You can add staff later.</p>
+    <form id="setup-form" class="card">
+      <p id="setup-code-row" hidden><label for="setup-code">Setup code</label><input id="setup-code" name="setup_code" autocomplete="off"></p>
+      <p><label for="setup-site">Shop name</label><input id="setup-site" name="site_name" maxlength="100" required></p>
+      <p><label for="setup-name">Your name</label><input id="setup-name" name="name" autocomplete="name" required></p>
+      <p><label for="setup-email">Email</label><input id="setup-email" name="email" type="email" autocomplete="email" required></p>
+      <p><label for="setup-password">Password (at least 8 characters)</label><input id="setup-password" name="password" type="password" minlength="8" autocomplete="new-password" required></p>
+      <button type="submit">Create account</button>
     </form>
   </section>
 
-  <section class="card" aria-labelledby="health-title">
-    <h2 id="health-title">Health check</h2>
-    <p id="health">Checking...</p>
+  <section id="view-login" hidden aria-labelledby="login-title">
+    <h1 id="login-title">Sign in</h1>
+    <form id="login-form" class="card">
+      <p><label for="login-email">Email</label><input id="login-email" name="email" type="email" autocomplete="email" required></p>
+      <p><label for="login-password">Password</label><input id="login-password" name="password" type="password" autocomplete="current-password" required></p>
+      <button type="submit">Sign in</button>
+    </form>
+  </section>
+
+  <section id="view-app" hidden>
+    <h1>Admin</h1>
+    <p>Shop data entry and page publishing are not built yet. We're working on it.</p>
+
+    <section class="card" aria-labelledby="parts-title">
+      <h2 id="parts-title">Parts supplier</h2>
+      <p id="parts-about"></p>
+      <p><a id="parts-catalog" href="#" target="_blank" rel="noopener">Open the Parts4Cells catalog</a></p>
+      <form id="parts-search">
+        <label for="parts-q">Find a part</label>
+        <input id="parts-q" name="q" placeholder="iPhone 15 screen" autocomplete="off" required>
+        <button type="submit">Search</button>
+      </form>
+    </section>
+
+    <section class="card" aria-labelledby="settings-title">
+      <h2 id="settings-title">Site settings</h2>
+      <form id="settings-form">
+        <p><label for="set-site">Shop name</label><input id="set-site" name="site_name" maxlength="100"></p>
+        <p><label for="set-tz">Time zone</label><input id="set-tz" name="timezone" placeholder="Europe/London"></p>
+        <button type="submit">Save</button> <span id="settings-msg" class="muted" role="status"></span>
+      </form>
+    </section>
+
+    <section id="users-card" class="card" hidden aria-labelledby="users-title">
+      <h2 id="users-title">Users</h2>
+      <p class="muted">Editors enter shop data. Managers also change settings. Admins also manage users and API keys.</p>
+      <table><thead><tr><th scope="col">Name</th><th scope="col">Email</th><th scope="col">Role</th><th scope="col">Active</th></tr></thead><tbody id="users-list"></tbody></table>
+      <form id="user-form">
+        <h3>Add a user</h3>
+        <p><label for="user-name">Name</label><input id="user-name" name="name" required></p>
+        <p><label for="user-email">Email</label><input id="user-email" name="email" type="email" required></p>
+        <p><label for="user-password">Password (at least 8 characters)</label><input id="user-password" name="password" type="password" minlength="8" autocomplete="new-password" required></p>
+        <p><label for="user-role">Role</label><select id="user-role" name="role"><option value="editor">Editor</option><option value="manager">Manager</option><option value="admin">Admin</option></select></p>
+        <button type="submit">Add user</button>
+      </form>
+    </section>
+
+    <section id="keys-card" class="card" hidden aria-labelledby="keys-title">
+      <h2 id="keys-title">API keys</h2>
+      <p class="muted">For your own tools. A key can do what a manager can do. It is shown once, so copy it when you create it.</p>
+      <ul id="keys-list" class="plain"></ul>
+      <p id="new-key" class="newkey" hidden></p>
+      <form id="key-form">
+        <label for="key-name">Key name</label>
+        <input id="key-name" name="name" placeholder="My spreadsheet" required>
+        <button type="submit">Create key</button>
+      </form>
+    </section>
+
+    <section class="card" aria-labelledby="health-title">
+      <h2 id="health-title">Health check</h2>
+      <p id="health">Checking...</p>
+    </section>
   </section>
 </main>
 </body>

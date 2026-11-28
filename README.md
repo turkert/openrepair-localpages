@@ -6,7 +6,7 @@ OpenRepair Local Pages builds useful, non-duplicate pages for your repair shop, 
 
 It runs in your own free Cloudflare account. You own all your data. There is no subscription, no paid tier and no page limit, and the app sends no data to us: no tracking, no telemetry, no phone-home.
 
-> **Status: early development (v0.1.0).** The project skeleton, the health check and the built-in parts supplier are in place. Shop setup, page generation, themes and export are not built yet. We're working on it. See [CHANGELOG.md](CHANGELOG.md) for what works today.
+> **Status: early development (v0.2.0).** Setup, sign-in, staff accounts, API keys, the health check and the built-in parts supplier are in place. Shop data entry, page generation, themes and export are not built yet. We're working on it. See [CHANGELOG.md](CHANGELOG.md) for what works today.
 
 ## What it will do
 
@@ -19,7 +19,8 @@ It runs in your own free Cloudflare account. You own all your data. There is no 
 | One-click shop website with a theme you can restyle | We're working on it |
 | Static HTML export and full data export | We're working on it |
 | CSV import and price list pull from [OpenRepairPOS](https://github.com/turkert/openrepairpos) | We're working on it |
-| REST API with keys, webhooks and an MCP server | We're working on it |
+| Owner setup, staff accounts with three roles (editor, manager, admin), API keys | Available (first version) |
+| REST API for shop data, webhooks and an MCP server | We're working on it |
 | Health check (`/health`) | Available |
 | Built-in parts supplier panel in the admin | Available (first version) |
 
@@ -43,7 +44,8 @@ The rule is enforced in the code, openly: the supplier lives in [`src/parts-supp
 
 1. Click the button and sign in to Cloudflare (or create a free account). You also need a free GitHub or GitLab account: Cloudflare copies the project there so you get updates.
 2. Click **Deploy**. Cloudflare gives you a web address like `https://openrepair-localpages.your-name.workers.dev`.
-3. Open that address. Until setup is built, you will see a "not set up yet" page, the admin at `/admin/` and the health check at `/health`.
+3. Open `/admin/` on that address right away and create the owner account. The first person to open a new site becomes its admin. To lock that down, add a `SETUP_CODE` variable in Cloudflare (Workers, then openrepair-localpages, then Settings, then Variables and Secrets) before you open it; setup will then ask for that code.
+4. Your public site shows a "not set up yet" page until page publishing is built. The health check is at `/health`.
 
 The default deploy uses only a Worker and a Durable Object with built-in SQLite, which are on Cloudflare's free plan. It adds no KV, R2 or D1, so it never asks for a payment card.
 
@@ -53,7 +55,7 @@ Needs Node.js 22.5 or newer.
 
 ```bash
 npm install
-npm start          # http://localhost:3000
+npm start          # http://localhost:3000 (data in ./data, or set DATA_DIR)
 npm test           # all tests
 npm run cf:dev     # the same app on the Cloudflare runtime (wrangler dev)
 ```
