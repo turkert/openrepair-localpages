@@ -31,6 +31,45 @@ const MIGRATIONS = [
     id INTEGER PRIMARY KEY, actor TEXT, action TEXT NOT NULL, detail TEXT DEFAULT '', created_at TEXT DEFAULT CURRENT_TIMESTAMP);
   CREATE INDEX idx_audit_created ON audit_log(created_at);
   `,
+  // 2: shop data. Every page is planned from these rows; the app never fills them in itself.
+  `
+  CREATE TABLE shop (
+    id INTEGER PRIMARY KEY CHECK (id = 1), name TEXT, phone TEXT, email TEXT, about TEXT, year_opened INTEGER,
+    payment_methods TEXT, warranty_terms TEXT, languages TEXT, service_area_only INTEGER NOT NULL DEFAULT 0,
+    updated_at TEXT DEFAULT CURRENT_TIMESTAMP);
+  CREATE TABLE locations (
+    id INTEGER PRIMARY KEY, name TEXT NOT NULL, slug TEXT NOT NULL UNIQUE, street TEXT, locality TEXT, region TEXT,
+    postal_code TEXT, country TEXT, latitude REAL, longitude REAL, phone TEXT, hours TEXT NOT NULL DEFAULT '[]',
+    created_at TEXT DEFAULT CURRENT_TIMESTAMP, updated_at TEXT DEFAULT CURRENT_TIMESTAMP);
+  CREATE TABLE areas (
+    id INTEGER PRIMARY KEY, name TEXT NOT NULL, slug TEXT NOT NULL UNIQUE, kind TEXT NOT NULL DEFAULT 'city',
+    location_id INTEGER REFERENCES locations(id), service_modes TEXT NOT NULL DEFAULT '', travel_note TEXT,
+    landmark_note TEXT, days_served TEXT, local_text TEXT,
+    created_at TEXT DEFAULT CURRENT_TIMESTAMP, updated_at TEXT DEFAULT CURRENT_TIMESTAMP);
+  CREATE TABLE brands (
+    id INTEGER PRIMARY KEY, name TEXT NOT NULL, slug TEXT NOT NULL UNIQUE,
+    created_at TEXT DEFAULT CURRENT_TIMESTAMP, updated_at TEXT DEFAULT CURRENT_TIMESTAMP);
+  CREATE TABLE devices (
+    id INTEGER PRIMARY KEY, brand_id INTEGER NOT NULL REFERENCES brands(id), name TEXT NOT NULL, family TEXT,
+    slug TEXT NOT NULL UNIQUE, created_at TEXT DEFAULT CURRENT_TIMESTAMP, updated_at TEXT DEFAULT CURRENT_TIMESTAMP);
+  CREATE TABLE repair_types (
+    id INTEGER PRIMARY KEY, name TEXT NOT NULL, slug TEXT NOT NULL UNIQUE, description TEXT, symptoms TEXT,
+    created_at TEXT DEFAULT CURRENT_TIMESTAMP, updated_at TEXT DEFAULT CURRENT_TIMESTAMP);
+  CREATE TABLE offers (
+    id INTEGER PRIMARY KEY, device_id INTEGER NOT NULL REFERENCES devices(id),
+    repair_type_id INTEGER NOT NULL REFERENCES repair_types(id), location_id INTEGER REFERENCES locations(id),
+    price_type TEXT NOT NULL CHECK (price_type IN ('fixed', 'from', 'quote')), price_cents INTEGER, currency TEXT,
+    turnaround TEXT, warranty TEXT, part_grade TEXT, in_stock INTEGER NOT NULL DEFAULT 1, confirmed_on TEXT,
+    source TEXT NOT NULL DEFAULT 'manual', created_at TEXT DEFAULT CURRENT_TIMESTAMP, updated_at TEXT DEFAULT CURRENT_TIMESTAMP,
+    CHECK ((price_type = 'quote') = (price_cents IS NULL)));
+  CREATE UNIQUE INDEX idx_offers_unique ON offers(device_id, repair_type_id, IFNULL(location_id, 0));
+  CREATE INDEX idx_offers_repair ON offers(repair_type_id);
+  CREATE INDEX idx_devices_brand ON devices(brand_id);
+  CREATE TABLE faqs (
+    id INTEGER PRIMARY KEY, scope TEXT NOT NULL DEFAULT 'shop', scope_id INTEGER, question TEXT NOT NULL, answer TEXT NOT NULL,
+    sort INTEGER NOT NULL DEFAULT 0, created_at TEXT DEFAULT CURRENT_TIMESTAMP, updated_at TEXT DEFAULT CURRENT_TIMESTAMP);
+  CREATE INDEX idx_faqs_scope ON faqs(scope, scope_id);
+  `,
 ];
 
 function migrate() {

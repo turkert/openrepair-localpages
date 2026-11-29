@@ -7,6 +7,8 @@ const { AppError } = require('./errors');
 const KEYS = {
   site_name: { max: 100, default: '' },
   timezone: { max: 64, default: 'UTC', check: (v) => { new Intl.DateTimeFormat('en-US', { timeZone: v }); } },
+  // Used for offers that do not name their own currency. Empty until the shop sets it: never guessed.
+  currency: { max: 3, default: '', upper: true, check: (v) => { if (!/^[A-Z]{3}$/.test(v)) throw new Error('bad'); } },
 };
 
 function getSettings() {
@@ -21,7 +23,8 @@ function updateSettings(patch = {}, actor = '') {
   if (unknown.length) throw new AppError(`Unknown setting: ${unknown.join(', ')}`);
   const clean = {};
   for (const [k, v] of Object.entries(patch)) {
-    const s = String(v ?? '').trim();
+    let s = String(v ?? '').trim();
+    if (KEYS[k].upper) s = s.toUpperCase();
     if (s.length > KEYS[k].max) throw new AppError(`${k} is too long (at most ${KEYS[k].max} characters)`);
     if (s && KEYS[k].check) { try { KEYS[k].check(s); } catch { throw new AppError(`${k} is not valid`); } }
     clean[k] = s;

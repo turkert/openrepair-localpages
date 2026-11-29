@@ -2,6 +2,16 @@
 
 All notable changes to this project are listed here. Dates are in YYYY-MM-DD.
 
+## 0.3.0 (2026-11-29)
+
+- Shop data, stored in the shop's own database (migration 2): shop details, locations with opening hours, areas served with how they are served and the shop's own local text, brands, devices, repair types, offers and FAQs.
+- REST API for all of it (`/api/shop`, `/api/locations`, `/api/areas`, `/api/brands`, `/api/devices`, `/api/repair-types`, `/api/offers`, `/api/faqs`), with plain error messages, filters on lists and partial updates.
+- Offers only carry prices the shop typed: fixed, from, or quote on request with no price. The database also refuses a quote offer with a price. One offer per device, repair type and location.
+- Slugs are made from names and kept unique. Records still in use cannot be deleted.
+- Editors can add and change shop data; deleting needs a manager. Changes go to the audit log.
+- New setting: shop currency, empty until the shop sets it.
+- Tests: field rules, slugs, prices, references, delete protection, roles and cross-site writes for shop data, and a check that no shop data field can name a parts supplier. 74 tests pass on Node; the HTTP tests also pass on `wrangler dev`.
+
 ## 0.2.0 (2026-11-28)
 
 - Database layer as in OpenRepairPOS: one SQLite database through a small driver (`node:sqlite` on Node.js, Durable Object SQLite on Cloudflare), numbered migrations run at startup.

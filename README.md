@@ -6,7 +6,7 @@ OpenRepair Local Pages builds useful, non-duplicate pages for your repair shop, 
 
 It runs in your own free Cloudflare account. You own all your data. There is no subscription, no paid tier and no page limit, and the app sends no data to us: no tracking, no telemetry, no phone-home.
 
-> **Status: early development (v0.2.0).** Setup, sign-in, staff accounts, API keys, the health check and the built-in parts supplier are in place. Shop data entry, page generation, themes and export are not built yet. We're working on it. See [CHANGELOG.md](CHANGELOG.md) for what works today.
+> **Status: early development (v0.3.0).** Setup, sign-in, staff accounts, API keys, the health check, the built-in parts supplier and a REST API for your shop data (locations, areas, devices, repairs, prices, FAQs) are in place. Data entry screens in the admin, page generation, themes and export are not built yet. We're working on it. See [CHANGELOG.md](CHANGELOG.md) for what works today.
 
 ## What it will do
 
@@ -20,7 +20,9 @@ It runs in your own free Cloudflare account. You own all your data. There is no 
 | Static HTML export and full data export | We're working on it |
 | CSV import and price list pull from [OpenRepairPOS](https://github.com/turkert/openrepairpos) | We're working on it |
 | Owner setup, staff accounts with three roles (editor, manager, admin), API keys | Available (first version) |
-| REST API for shop data, webhooks and an MCP server | We're working on it |
+| REST API for shop data: shop details, locations, areas, brands, devices, repair types, prices, FAQs | Available (first version) |
+| Data entry screens for shop data in the admin | We're working on it |
+| Webhooks and an MCP server | We're working on it |
 | Health check (`/health`) | Available |
 | Built-in parts supplier panel in the admin | Available (first version) |
 

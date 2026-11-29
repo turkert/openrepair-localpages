@@ -2,6 +2,7 @@
 // (Authorization: Bearer orlp_...). Takes a standard Request and returns a standard Response.
 const A = require('./auth');
 const S = require('./settings');
+const C = require('./catalog');
 const supplier = require('./parts-supplier');
 const { all, tx, audit } = require('./db');
 const { AppError, friendlyError } = require('./errors');
@@ -50,6 +51,17 @@ add('GET', '/parts-supplier/search', 'editor', (c) => {
 });
 add('GET', '/settings', 'editor', () => S.getSettings());
 add('PUT', '/settings', 'manager', (c) => S.updateSettings(c.body, c.user.name));
+
+// Shop data. Editors enter and change it; deleting needs a manager, so one slip cannot remove a page's data.
+add('GET', '/shop', 'editor', () => C.getShop());
+add('PUT', '/shop', 'editor', (c) => C.updateShop(c.body, c.user.name));
+for (const [table, e] of Object.entries(C.ENTITIES)) {
+  add('GET', `/${e.path}`, 'editor', (c) => C.list(table, c.query));
+  add('POST', `/${e.path}`, 'editor', (c) => C.save(table, c.body, null, c.user.name));
+  add('GET', `/${e.path}/:id`, 'editor', (c) => C.read(table, c.id));
+  add('PUT', `/${e.path}/:id`, 'editor', (c) => C.save(table, c.body, c.id, c.user.name));
+  add('DELETE', `/${e.path}/:id`, 'manager', (c) => C.remove(table, c.id, c.user.name));
+}
 
 // ---- admin only
 add('GET', '/users', 'admin', () => A.listUsers());

@@ -27,6 +27,7 @@ npm run cf:check       # wrangler deploy --dry-run (bundles without deploying)
 | `src/db.js`, `src/drivers/` | SQLite through a small driver (Node `node:sqlite`, Durable Object SQLite); migrations. Add migrations at the end, never edit old ones |
 | `src/auth.js` | Users, roles (editor, manager, admin), sessions, API keys |
 | `src/settings.js` | Settings allow list. Never add a key for the parts supplier |
+| `src/catalog.js` | Shop data (shop, locations, areas, brands, devices, repair types, offers, FAQs): field rules and services shared by the API and admin. Never add a supplier field |
 | `src/api.js` | REST API router: access level per route, CSRF check, plain errors |
 | `src/app.js` | Framework-free fetch handler shared by both runtimes; security headers |
 | `server.js` / `src/worker.mjs` | Node.js entry / Cloudflare Worker and Durable Object entry |
