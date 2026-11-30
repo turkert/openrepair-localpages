@@ -70,6 +70,21 @@ const MIGRATIONS = [
     sort INTEGER NOT NULL DEFAULT 0, created_at TEXT DEFAULT CURRENT_TIMESTAMP, updated_at TEXT DEFAULT CURRENT_TIMESTAMP);
   CREATE INDEX idx_faqs_scope ON faqs(scope, scope_id);
   `,
+  // 3: the page plan. One row per page the shop's data supports, keyed by the records it is built from,
+  // so a renamed device keeps its page (and its status) and only the path moves. Old paths go to redirects.
+  `
+  CREATE TABLE pages (
+    id INTEGER PRIMARY KEY, key TEXT NOT NULL UNIQUE, type TEXT NOT NULL, path TEXT NOT NULL UNIQUE,
+    brand_id INTEGER, device_id INTEGER, repair_type_id INTEGER, offer_id INTEGER, area_id INTEGER, location_id INTEGER,
+    status TEXT NOT NULL DEFAULT 'draft' CHECK (status IN ('draft', 'blocked', 'ready', 'scheduled', 'published', 'unpublished')),
+    noindex INTEGER NOT NULL DEFAULT 0, first_published_at TEXT, published_at TEXT,
+    created_at TEXT DEFAULT CURRENT_TIMESTAMP, updated_at TEXT DEFAULT CURRENT_TIMESTAMP);
+  CREATE INDEX idx_pages_type ON pages(type);
+  CREATE TABLE redirects (
+    from_path TEXT PRIMARY KEY, to_path TEXT NOT NULL, created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+    CHECK (from_path <> to_path));
+  CREATE INDEX idx_redirects_to ON redirects(to_path);
+  `,
 ];
 
 function migrate() {

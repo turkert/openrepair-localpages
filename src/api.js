@@ -3,6 +3,7 @@
 const A = require('./auth');
 const S = require('./settings');
 const C = require('./catalog');
+const P = require('./planner');
 const supplier = require('./parts-supplier');
 const { all, tx, audit } = require('./db');
 const { AppError, friendlyError } = require('./errors');
@@ -62,6 +63,17 @@ for (const [table, e] of Object.entries(C.ENTITIES)) {
   add('PUT', `/${e.path}/:id`, 'editor', (c) => C.save(table, c.body, c.id, c.user.name));
   add('DELETE', `/${e.path}/:id`, 'manager', (c) => C.remove(table, c.id, c.user.name));
 }
+
+// Page plan. Pages follow the shop data on their own; sync is there for a check after an import.
+add('GET', '/pages/summary', 'editor', () => P.summary());
+add('POST', '/pages/sync', 'editor', () => P.syncPages());
+add('GET', '/pages', 'editor', (c) => P.listPages(c.query));
+add('GET', '/pages/:id', 'editor', (c) => {
+  const p = P.readPage(c.id);
+  if (!p) throw new AppError(`No page with id ${c.params.id}`, 404);
+  return p;
+});
+add('GET', '/redirects', 'editor', () => P.listRedirects());
 
 // ---- admin only
 add('GET', '/users', 'admin', () => A.listUsers());

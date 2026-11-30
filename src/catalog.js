@@ -8,6 +8,7 @@
 const { all, get, run, tx, audit } = require('./db');
 const { AppError } = require('./errors');
 const { getSettings } = require('./settings');
+const { syncPages, RESERVED } = require('./planner');
 
 const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const DAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
@@ -51,6 +52,7 @@ const ENTITIES = {
       name: { kind: 'text', max: 60, required: true },
       slug: { kind: 'slug', from: 'name' },
     },
+    check: checkBrand,
   },
   devices: {
     label: 'device', path: 'devices',
@@ -277,6 +279,7 @@ function save(table, body = {}, id = null, actor = '') {
       rowId = run(`INSERT INTO ${table} (${cols.join(', ')}) VALUES (${cols.map(() => '?').join(', ')})`, ...vals).lastInsertRowid;
     }
     audit(actor, `${table}.${old ? 'update' : 'create'}`, `${rowId} ${rec.name || rec.question || rec.slug || ''}`.trim());
+    syncPages();
     return read(table, rowId);
   });
 }
@@ -307,6 +310,7 @@ function remove(table, id, actor = '') {
     if (uses.length) throw new AppError(`This ${e.label} is still used by ${uses.join(' and ')}. Change or delete those first.`, 409);
     run(`DELETE FROM ${table} WHERE id = ?`, row.id);
     audit(actor, `${table}.delete`, `${row.id} ${row.name || row.question || row.slug || ''}`.trim());
+    syncPages();
     return { ok: true };
   });
 }
@@ -324,6 +328,11 @@ function checkOffer(rec, id) {
   const dup = get('SELECT id FROM offers WHERE device_id = ? AND repair_type_id = ? AND location_id IS ? AND id IS NOT ?',
     rec.device_id, rec.repair_type_id, rec.location_id, id);
   if (dup) throw new AppError(`This device already has an offer for this repair${rec.location_id ? ' at this location' : ''} (offer ${dup.id}). Edit that one instead`);
+}
+
+// Brand pages live at /{brand}/, so a brand cannot take a path the site itself uses.
+function checkBrand(rec) {
+  if (RESERVED.includes(rec.slug)) throw new AppError(`The slug "${rec.slug}" is used by the site itself. Choose another slug for this brand`);
 }
 
 function checkFaq(rec) {
@@ -346,7 +355,7 @@ function updateShop(body = {}, actor = '') {
     run('INSERT OR IGNORE INTO shop (id) VALUES (1)');
     const changed = Object.keys(body).filter((k) => k in SHOP_FIELDS);
     for (const k of changed) run(`UPDATE shop SET ${k} = ?, updated_at = CURRENT_TIMESTAMP WHERE id = 1`, clean(k, SHOP_FIELDS[k], body[k]) ?? (SHOP_FIELDS[k].kind === 'bool' ? 0 : null));
-    if (changed.length) audit(actor, 'shop.update', changed.join(', '));
+    if (changed.length) { audit(actor, 'shop.update', changed.join(', ')); syncPages(); }
     return getShop();
   });
 }

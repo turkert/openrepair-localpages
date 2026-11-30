@@ -2,6 +2,17 @@
 
 All notable changes to this project are listed here. Dates are in YYYY-MM-DD.
 
+## 0.4.0 (2026-11-30)
+
+- Page planner (migration 3): the site's pages now follow the shop's own data. Home and contact always; a price list, brand, device, repair and repair type page only once the shop offers a repair for them; one page per area served; about and warranty pages when the shop has written that text; a page per store only for shops with several stores, with store level repair pages only where a store has its own offer.
+- No page is planned from a keyword or town list, and repair by area pages are not planned, so the site cannot grow into doorway pages.
+- Paths are lower case with a trailing slash: `/apple/iphone-15/screen-repair/`, `/repairs/screen-repair/`, `/areas/riverside/`, `/locations/north-store/`.
+- A slug change keeps the page (and its status) and moves its path. The old path gets a 301 redirect, chains are collapsed and a path that is live again is never redirected. Redirects are only followed to published pages.
+- Clashes are reported instead of guessed away, for example two pages that would share a path. A brand can no longer use a slug the site itself needs, such as `admin` or `repairs`.
+- New routes: `GET /api/pages` (filter by `type` or `status`), `GET /api/pages/:id`, `GET /api/pages/summary` (counts and clashes), `POST /api/pages/sync`, `GET /api/redirects`.
+- A database from 0.3.0 gets its pages on first start.
+- Tests: which pages exist, one page per offer, slug moves, redirect chains, slug swaps, several stores, reserved slugs, HTTP routes and the 301. 89 tests pass on Node; the HTTP tests also pass on `wrangler dev`.
+
 ## 0.3.0 (2026-11-29)
 
 - Shop data, stored in the shop's own database (migration 2): shop details, locations with opening hours, areas served with how they are served and the shop's own local text, brands, devices, repair types, offers and FAQs.

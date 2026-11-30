@@ -6,7 +6,7 @@ OpenRepair Local Pages builds useful, non-duplicate pages for your repair shop, 
 
 It runs in your own free Cloudflare account. You own all your data. There is no subscription, no paid tier and no page limit, and the app sends no data to us: no tracking, no telemetry, no phone-home.
 
-> **Status: early development (v0.3.0).** Setup, sign-in, staff accounts, API keys, the health check, the built-in parts supplier and a REST API for your shop data (locations, areas, devices, repairs, prices, FAQs) are in place. Data entry screens in the admin, page generation, themes and export are not built yet. We're working on it. See [CHANGELOG.md](CHANGELOG.md) for what works today.
+> **Status: early development (v0.4.0).** Setup, sign-in, staff accounts, API keys, the health check, the built-in parts supplier, a REST API for your shop data (locations, areas, devices, repairs, prices, FAQs) and the page plan (which pages your data supports, with redirects when a name changes) are in place. Data entry screens in the admin, page rendering, themes and export are not built yet. We're working on it. See [CHANGELOG.md](CHANGELOG.md) for what works today.
 
 ## What it will do
 

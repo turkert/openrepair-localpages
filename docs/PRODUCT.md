@@ -2,8 +2,8 @@
 
 What the app does today. The README, website and any guide must agree with this file. If a feature is not under "What it does today", do not claim it.
 
-- **Version described:** 0.3.0
-- **Last checked against the code:** 2026-11-29
+- **Version described:** 0.4.0
+- **Last checked against the code:** 2026-11-30
 - **Source code:** https://github.com/turkert/openrepair-localpages
 - **License:** MIT
 - **Made by:** OpenRepair Local Pages, an independent open source project.
@@ -20,7 +20,7 @@ OpenRepair Local Pages will build local SEO pages for an independent phone repai
 | Hosting on Cloudflare | Free on the Workers Free plan for a typical shop. Cloudflare's limits apply, such as 100,000 requests a day. |
 | Optional extras the shop pays for directly | Its own domain name. |
 
-## What it does today (0.3.0)
+## What it does today (0.4.0)
 
 - Deploys to the shop's own Cloudflare account with the Deploy to Cloudflare button (one Worker, one Durable Object with SQLite; no KV, R2 or D1).
 - Shows a "not set up yet" page at `/` with the parts mention.
@@ -42,13 +42,21 @@ OpenRepair Local Pages will build local SEO pages for an independent phone repai
   - URL slugs are made from the name unless the shop sets one, and must be unique.
   - Editors can add and change shop data; deleting needs a manager. A record that other records still use cannot be deleted; the message says what uses it.
   - Every change is written to the audit log.
+- Page plan (`/api/pages`): the list of pages the shop's data supports, kept up to date after every change. Pages are not rendered or published yet; each starts as a draft.
+  - Always: home (`/`) and contact (`/contact/`).
+  - Once the shop offers a repair: price list (`/prices/`), brand (`/apple/`), device (`/apple/iphone-15/`), repair (`/apple/iphone-15/screen-repair/`) and repair type (`/repairs/screen-repair/`) pages. Brands, devices and repair types with no offer get no page.
+  - One page per area served (`/areas/riverside/`). No page combines a repair with an area.
+  - About and warranty pages when the shop has written that text.
+  - Shops with several stores: a page per store (`/locations/north-store/`), and store level repair pages (`/locations/north-store/apple/iphone-15/screen-repair/`) only where that store has its own offer.
+  - When a slug changes the page keeps its status and moves; the old path answers with a 301 redirect to the new one once the page is published. Redirects never chain. `GET /api/redirects` lists them.
+  - `GET /api/pages/summary` shows counts and clashes, such as two pages that would share a path. A brand cannot use a slug the site needs itself (for example `admin`, `repairs`, `areas`).
 - Audit log of setup, user, settings and API key changes (admin only, `GET /api/audit-log`).
 - Cross-site protection: signed-in writes must come from the site's own pages.
 - Admin page at `/admin/` with setup, sign-in, the parts supplier panel (catalog link, part search), site settings, users, API keys and the health status.
 
 ## Not built yet (we're working on it)
 
-Data entry screens for shop data in the admin, CSV import, OpenRepairPOS price pull, page planner, quality check, themes, schema, sitemap, static export, webhooks, MCP server, analytics by provider, IndexNow, quote form.
+Data entry screens for shop data in the admin, CSV import, OpenRepairPOS price pull, page rendering and publishing, quality check, themes, schema, sitemap, static export, webhooks, MCP server, analytics by provider, IndexNow, quote form.
 
 ## Built-in parts supplier
 

@@ -4,6 +4,8 @@ const { verifyPage } = require('./verify-page');
 const { health } = require('./health');
 const { notSetUpPage } = require('./layout');
 const { handleApi } = require('./api');
+const { resolvePath } = require('./planner');
+const db = require('./db');
 
 const SECURITY_HEADERS = {
   'X-Content-Type-Options': 'nosniff',
@@ -31,7 +33,7 @@ async function handle(request, serveAsset, ip = '') {
   const url = new URL(request.url);
   const path = url.pathname;
 
-  let res;
+  let res; let moved;
   if (path === '/health') {
     const h = health();
     res = json(h, h.ok ? 200 : 500);
@@ -39,6 +41,10 @@ async function handle(request, serveAsset, ip = '') {
   else if (path === '/admin') res = Response.redirect(new URL('/admin/', url), 301);
   else if (path.startsWith('/admin/')) res = await serveAsset(path.endsWith('/') ? `${path}index.html` : path);
   else if (path === '/') res = publicPage(notSetUpPage());
+  else if ((request.method === 'GET' || request.method === 'HEAD') && (moved = db.hasDriver() && resolvePath(path)?.redirect)) {
+    // Old paths of renamed pages keep working. Only own paths are stored, so this never sends visitors away.
+    res = new Response(null, { status: 301, headers: { Location: moved } });
+  }
   else res = new Response('Not found', { status: 404, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
 
   const out = new Response(res.body, res);

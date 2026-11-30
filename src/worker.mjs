@@ -4,6 +4,7 @@
 // nothing to provision, and it all stays in the shop's own Cloudflare account.
 import { DurableObject } from 'cloudflare:workers';
 import { setDriver, migrate } from './db.js';
+import { syncPages } from './planner.js';
 import { durableDriver } from './drivers/durable.js';
 import { handle } from './app.js';
 
@@ -12,6 +13,7 @@ export class Site extends DurableObject {
     super(ctx, env);
     setDriver(durableDriver(ctx.storage));
     migrate();
+    syncPages(); // a database from before the page plan gets its pages on first start
   }
 
   fetch(request) {
