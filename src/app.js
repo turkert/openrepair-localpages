@@ -5,6 +5,7 @@ const { health } = require('./health');
 const { notSetUpPage } = require('./layout');
 const { handleApi } = require('./api');
 const { resolvePath } = require('./planner');
+const { renderPublished } = require('./render');
 const db = require('./db');
 
 const SECURITY_HEADERS = {
@@ -15,9 +16,16 @@ const SECURITY_HEADERS = {
   'Content-Security-Policy': "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'self'; base-uri 'none'; form-action 'self'; object-src 'none'",
 };
 
-// Startup check: render a page and verify it once when the app loads.
-const startup = health();
-if (!startup.ok) console.error('Startup check failed:', startup.checks.parts_supplier.problems.join(' '));
+// Startup check: render pages and verify them once, on the first request. (Cloudflare does not allow
+// random values outside a request, and the renderer uses one per page.)
+let started = false;
+function startupCheck() {
+  started = true;
+  const h = health();
+  if (h.ok) return;
+  const problems = [...h.checks.parts_supplier.problems, ...Object.entries(h.checks.themes.themes).flatMap(([n, t]) => (t.problems || []).map((p) => `${n}: ${p}`)), h.checks.database.problem].filter(Boolean);
+  console.error('Startup check failed:', problems.join(' '));
+}
 
 const json = (body, status = 200) => Response.json(body, { status });
 
@@ -30,16 +38,21 @@ function publicPage(html, status = 200) {
 
 // serveAsset(pathname) returns a Response for a file in public/. ip is the client address, used for login throttling.
 async function handle(request, serveAsset, ip = '') {
+  if (!started) startupCheck();
   const url = new URL(request.url);
   const path = url.pathname;
 
-  let res; let moved;
+  let res; let moved; let page;
   if (path === '/health') {
     const h = health();
     res = json(h, h.ok ? 200 : 500);
   } else if (path.startsWith('/api/')) res = await handleApi(request, path.slice(4), ip);
   else if (path === '/admin') res = Response.redirect(new URL('/admin/', url), 301);
   else if (path.startsWith('/admin/')) res = await serveAsset(path.endsWith('/') ? `${path}index.html` : path);
+  else if ((request.method === 'GET' || request.method === 'HEAD') && db.hasDriver() && (page = renderPublished(path, url.origin))) {
+    // The renderer has already run the output verifier; it runs again here as the last gate before serving.
+    res = publicPage(page.html);
+  }
   else if (path === '/') res = publicPage(notSetUpPage());
   else if ((request.method === 'GET' || request.method === 'HEAD') && (moved = db.hasDriver() && resolvePath(path)?.redirect)) {
     // Old paths of renamed pages keep working. Only own paths are stored, so this never sends visitors away.

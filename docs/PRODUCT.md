@@ -2,8 +2,8 @@
 
 What the app does today. The README, website and any guide must agree with this file. If a feature is not under "What it does today", do not claim it.
 
-- **Version described:** 0.4.0
-- **Last checked against the code:** 2026-11-30
+- **Version described:** 0.5.0
+- **Last checked against the code:** 2026-12-01
 - **Source code:** https://github.com/turkert/openrepair-localpages
 - **License:** MIT
 - **Made by:** OpenRepair Local Pages, an independent open source project.
@@ -20,11 +20,11 @@ OpenRepair Local Pages will build local SEO pages for an independent phone repai
 | Hosting on Cloudflare | Free on the Workers Free plan for a typical shop. Cloudflare's limits apply, such as 100,000 requests a day. |
 | Optional extras the shop pays for directly | Its own domain name. |
 
-## What it does today (0.4.0)
+## What it does today (0.5.0)
 
 - Deploys to the shop's own Cloudflare account with the Deploy to Cloudflare button (one Worker, one Durable Object with SQLite; no KV, R2 or D1).
-- Shows a "not set up yet" page at `/` with the parts mention.
-- Health check at `/health`: confirms the parts supplier module is intact, a rendered page passes the output verifier and every database migration has run.
+- Shows a "not set up yet" page at `/` with the parts mention until the home page is published.
+- Health check at `/health`: confirms the parts supplier module is intact, a rendered page passes the output verifier, every bundled theme and the fallback theme pass the theme guard, and every database migration has run.
 - Keeps all data in one SQLite database: the Durable Object's built-in SQLite on Cloudflare, `node:sqlite` on Node.js. Schema changes run automatically as numbered migrations.
 - Setup at `/admin/`: the first visitor creates the owner (admin) account, the shop name and time zone. Setup closes after that. An optional `SETUP_CODE` variable makes setup ask for a code.
 - Sign-in with email and password. Passwords are stored as PBKDF2-SHA256 hashes. Sessions last 14 days in an HttpOnly cookie and end on sign-out, password change, role change or deactivation. 10 failed sign-ins per email and address in 15 minutes are blocked for 15 minutes.
@@ -42,7 +42,7 @@ OpenRepair Local Pages will build local SEO pages for an independent phone repai
   - URL slugs are made from the name unless the shop sets one, and must be unique.
   - Editors can add and change shop data; deleting needs a manager. A record that other records still use cannot be deleted; the message says what uses it.
   - Every change is written to the audit log.
-- Page plan (`/api/pages`): the list of pages the shop's data supports, kept up to date after every change. Pages are not rendered or published yet; each starts as a draft.
+- Page plan (`/api/pages`): the list of pages the shop's data supports, kept up to date after every change. Each starts as a draft; there is no way to publish yet (it comes with the quality check).
   - Always: home (`/`) and contact (`/contact/`).
   - Once the shop offers a repair: price list (`/prices/`), brand (`/apple/`), device (`/apple/iphone-15/`), repair (`/apple/iphone-15/screen-repair/`) and repair type (`/repairs/screen-repair/`) pages. Brands, devices and repair types with no offer get no page.
   - One page per area served (`/areas/riverside/`). No page combines a repair with an area.
@@ -50,13 +50,21 @@ OpenRepair Local Pages will build local SEO pages for an independent phone repai
   - Shops with several stores: a page per store (`/locations/north-store/`), and store level repair pages (`/locations/north-store/apple/iphone-15/screen-repair/`) only where that store has its own offer.
   - When a slug changes the page keeps its status and moves; the old path answers with a 301 redirect to the new one once the page is published. Redirects never chain. `GET /api/redirects` lists them.
   - `GET /api/pages/summary` shows counts and clashes, such as two pages that would share a path. A brand cannot use a slug the site needs itself (for example `admin`, `repairs`, `areas`).
+- Page rendering from the shop's own data:
+  - Titles name the repair and the town of the store that does it: "iPhone 15 screen repair in Leeds". A shop wide page at a shop with stores in different towns names no town.
+  - Prices exactly as typed: a fixed price, "From" a price, or "Ask for a quote" with no number, plus "Price last checked on" the offer's date. Empty fields are left out.
+  - Title, meta description, canonical, Open Graph tags, breadcrumbs, opening hours grouped by day, the shop's FAQs for that repair, device, offer or area, store address (town only for service area shops) and links to related repairs. Links only go to published pages.
+  - Default theme "Clean light": system fonts, no script, AA contrast, skip link, phone friendly. Chosen with the `theme` setting (bundled themes only).
+  - Preview of any planned page, drafts included, at `GET /api/pages/:id/preview` (signed in, `noindex`).
+  - Published pages are served at their own path and cached in the shop's database until data, settings, theme or app version change.
+- Themes are plain data: templates in a small language where every value is escaped, partials and CSS. The core adds the page head and the parts mention after the theme runs. A theme that drops, repeats, moves, hides or restyles the mention, or uses script, forms, frames, inline styles or anything from another host, is refused. If the chosen theme fails, the page is rendered with the built-in fallback theme instead.
 - Audit log of setup, user, settings and API key changes (admin only, `GET /api/audit-log`).
 - Cross-site protection: signed-in writes must come from the site's own pages.
 - Admin page at `/admin/` with setup, sign-in, the parts supplier panel (catalog link, part search), site settings, users, API keys and the health status.
 
 ## Not built yet (we're working on it)
 
-Data entry screens for shop data in the admin, CSV import, OpenRepairPOS price pull, page rendering and publishing, quality check, themes, schema, sitemap, static export, webhooks, MCP server, analytics by provider, IndexNow, quote form.
+Data entry screens for shop data in the admin, CSV import, OpenRepairPOS price pull, publishing, quality check, theme options in the admin, more themes, theme upload, schema, sitemap, static export, webhooks, MCP server, analytics by provider, IndexNow, quote form.
 
 ## Built-in parts supplier
 

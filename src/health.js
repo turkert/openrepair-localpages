@@ -4,6 +4,7 @@ const supplier = require('./parts-supplier');
 const { verifyPage } = require('./verify-page');
 const { notSetUpPage } = require('./layout');
 const db = require('./db');
+const { BUNDLED, BUILTIN, guardTheme } = require('./theme');
 
 const UTM_KEYS = ['utm_source', 'utm_medium', 'utm_campaign'];
 
@@ -27,6 +28,18 @@ function partsSupplierCheck() {
   return { ok: problems.length === 0, name: supplier.NAME, placements_per_page: 1, problems };
 }
 
+// Every bundled theme and the built-in fallback pass the theme guard (parts mention once, visible, unchanged).
+function themesCheck() {
+  const themes = {};
+  for (const t of [...Object.values(BUNDLED), BUILTIN]) {
+    const problems = guardTheme(t);
+    themes[t.name] = problems.length ? { ok: false, problems } : { ok: true };
+  }
+  let active = null;
+  if (db.hasDriver()) { try { active = require('./settings').getSettings().theme; } catch { /* database not ready: reported below */ } }
+  return { ok: Object.values(themes).every((t) => t.ok), active, themes };
+}
+
 // The database check is skipped only while no driver is set (the startup check runs before one is).
 function databaseCheck() {
   if (!db.hasDriver()) return { ok: true, skipped: true };
@@ -36,7 +49,8 @@ function databaseCheck() {
 function health() {
   const parts = partsSupplierCheck();
   const database = databaseCheck();
-  return { ok: parts.ok && database.ok, checks: { parts_supplier: parts, database } };
+  const themes = themesCheck();
+  return { ok: parts.ok && database.ok && themes.ok, checks: { parts_supplier: parts, themes, database } };
 }
 
-module.exports = { health, partsSupplierCheck, databaseCheck };
+module.exports = { health, partsSupplierCheck, themesCheck, databaseCheck };

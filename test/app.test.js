@@ -19,6 +19,9 @@ test('health check passes and reports the parts supplier intact', async () => {
   assert.equal(h.checks.parts_supplier.placements_per_page, 1);
   assert.equal(h.checks.database.ok, true);
   assert.ok(h.checks.database.migrations >= 1);
+  assert.equal(h.checks.themes.ok, true, JSON.stringify(h.checks.themes));
+  assert.equal(h.checks.themes.themes.default.ok, true);
+  assert.equal(h.checks.themes.themes.builtin.ok, true);
   assert.equal(r.headers.get('cache-control'), 'no-store');
 });
 

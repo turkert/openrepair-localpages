@@ -7,7 +7,7 @@
 // Each page is keyed by the records it is built from (for example repair:12:3:0 for device 12,
 // repair type 3, no location). When a slug changes the key stays, the path moves and the old path
 // gets a 301 redirect, so links and search results keep working.
-const { all, get, run, tx } = require('./db');
+const { all, get, run, tx, clearRenderCache } = require('./db');
 
 // First path segments the site itself uses. A brand slug may not take one, or its page would hide them.
 const RESERVED = Object.freeze(['about', 'admin', 'api', 'areas', 'assets', 'contact', 'health', 'locations',
@@ -123,6 +123,7 @@ function syncPages() {
     // A path that belongs to a page again is served, not redirected; a redirect to nowhere is dropped.
     run('DELETE FROM redirects WHERE from_path IN (SELECT path FROM pages)');
     run('DELETE FROM redirects WHERE to_path NOT IN (SELECT path FROM pages)');
+    clearRenderCache();
     return result;
   });
 }

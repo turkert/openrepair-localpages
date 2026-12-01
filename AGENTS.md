@@ -28,6 +28,8 @@ npm run cf:check       # wrangler deploy --dry-run (bundles without deploying)
 | `src/auth.js` | Users, roles (editor, manager, admin), sessions, API keys |
 | `src/settings.js` | Settings allow list. Never add a key for the parts supplier |
 | `src/catalog.js` | Shop data (shop, locations, areas, brands, devices, repair types, offers, FAQs): field rules and services shared by the API and admin. Never add a supplier field |
+| `src/template.js`, `src/theme.js`, `src/themes/` | Theme language (escaped values, no raw output), theme check and guard, bundled themes (plain data) and the built-in fallback theme. Themes never place, style or name the parts mention |
+| `src/render.js` | Renderer: page model from shop data, core head and parts mention, verifier, fallback, render cache |
 | `src/planner.js` | Page planner: which pages the shop data supports, their paths, redirects on slug change. Never plan pages from keyword or town lists |
 | `src/api.js` | REST API router: access level per route, CSRF check, plain errors |
 | `src/app.js` | Framework-free fetch handler shared by both runtimes; security headers |

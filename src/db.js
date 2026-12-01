@@ -85,6 +85,12 @@ const MIGRATIONS = [
     CHECK (from_path <> to_path));
   CREATE INDEX idx_redirects_to ON redirects(to_path);
   `,
+  // 4: rendered public pages, so a visit does not render the page again. Keyed by site address and path;
+  // cleared whenever shop data or settings change, and ignored when the app or theme version differs.
+  `
+  CREATE TABLE render_cache (
+    key TEXT PRIMARY KEY, version TEXT NOT NULL, html TEXT NOT NULL, created_at TEXT DEFAULT CURRENT_TIMESTAMP);
+  `,
 ];
 
 function migrate() {
@@ -110,8 +116,11 @@ function schemaStatus() {
 function kvGet(key) { return get('SELECT value FROM kv WHERE key = ?', key)?.value; }
 function kvSet(key, value) { run('INSERT INTO kv (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value', key, value); }
 
+// Rendered pages depend on all shop data and settings, so any change clears the whole cache.
+function clearRenderCache() { run('DELETE FROM render_cache'); }
+
 function audit(actor, action, detail = '') {
   run('INSERT INTO audit_log (actor, action, detail) VALUES (?, ?, ?)', actor || '', action, String(detail).slice(0, 500));
 }
 
-module.exports = { setDriver, hasDriver, migrate, schemaStatus, tx, all, get, run, kvGet, kvSet, audit, MIGRATIONS };
+module.exports = { setDriver, hasDriver, migrate, schemaStatus, tx, all, get, run, kvGet, kvSet, audit, clearRenderCache, MIGRATIONS };

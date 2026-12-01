@@ -2,6 +2,18 @@
 
 All notable changes to this project are listed here. Dates are in YYYY-MM-DD.
 
+## 0.5.0 (2026-12-01)
+
+- Page rendering: every planned page can now be turned into HTML from the shop's own data. Titles name the repair and the town of the store doing it ("iPhone 15 screen repair in Leeds"). Prices show exactly as typed (fixed, "From", or "Ask for a quote" with no number), with the date the price was last checked. Fields the shop left empty are left out, never filled in.
+- Each page has its title, meta description, canonical and Open Graph tags, breadcrumbs, opening hours grouped by day, the shop's FAQs for that device, repair or area, and links to related repairs. Links only point at published pages. Service area shops show their town, not a street address.
+- Themes: a theme is plain data (templates, partials and CSS), rendered with a small logic-less template language where every value is escaped. The core fills the head and the parts mention after the theme runs. A theme check refuses any theme that drops, repeats, moves or restyles the parts mention, uses script, inline styles, hiding attributes, forms or frames, or loads anything from another host.
+- Default theme "Clean light": system fonts, no script, AA contrast, skip link, works on phones. A built-in fallback theme is used if the chosen theme ever fails, so no page goes out without the parts mention.
+- New setting `theme` (bundled themes only).
+- Preview: `GET /api/pages/:id/preview` shows any planned page, drafts included, as `noindex`.
+- Published pages are served at their paths and cached in the shop's own database (migration 4) until shop data, settings, the theme or the app version change. Publishing itself comes with the quality check in a later version.
+- The health check now runs the theme guard on every bundled theme and the fallback. The startup check runs on the first request.
+- Tests: template escaping and refusals, the theme guard on every page type, 25 ways a theme could break the rules, titles, prices, empty fields, links to live pages only, escaping of shop text, the cache, the fallback, the preview over HTTP. 120 tests pass on Node; the HTTP tests also pass on `wrangler dev`.
+
 ## 0.4.0 (2026-11-30)
 
 - Page planner (migration 3): the site's pages now follow the shop's own data. Home and contact always; a price list, brand, device, repair and repair type page only once the shop offers a repair for them; one page per area served; about and warranty pages when the shop has written that text; a page per store only for shops with several stores, with store level repair pages only where a store has its own offer.

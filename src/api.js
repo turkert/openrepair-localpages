@@ -4,6 +4,7 @@ const A = require('./auth');
 const S = require('./settings');
 const C = require('./catalog');
 const P = require('./planner');
+const R = require('./render');
 const supplier = require('./parts-supplier');
 const { all, tx, audit } = require('./db');
 const { AppError, friendlyError } = require('./errors');
@@ -73,6 +74,12 @@ add('GET', '/pages/:id', 'editor', (c) => {
   if (!p) throw new AppError(`No page with id ${c.params.id}`, 404);
   return p;
 });
+// Preview of any planned page, drafts included. Always noindex and never cached.
+add('GET', '/pages/:id/preview', 'editor', (c) => {
+  const r = R.previewPage(c.id, new URL(c.url).origin);
+  if (!r) throw new AppError(`No page with id ${c.params.id}`, 404);
+  return new Response(r.html, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'X-Robots-Tag': 'noindex', 'X-Theme': r.theme || 'none', 'X-Theme-Fallback': r.fallback ? '1' : '0' } });
+});
 add('GET', '/redirects', 'editor', () => P.listRedirects());
 
 // ---- admin only
@@ -109,7 +116,7 @@ async function handleApi(request, path, ip = '') {
   let params;
   try { params = Object.fromEntries(route.keys.map((k, i) => [k, decodeURIComponent(path.match(route.re)[i + 1])])); } catch { return json({ error: 'Bad request' }, 400); }
   const c = {
-    params, query: Object.fromEntries(url.searchParams), body: {}, ip,
+    params, query: Object.fromEntries(url.searchParams), body: {}, ip, url: request.url,
     login: (id) => { headers['Set-Cookie'] = `${COOKIE}=${encodeURIComponent(A.makeSession(id))}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${14 * 86400}${secure}`; },
     logout: () => { headers['Set-Cookie'] = `${COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0${secure}`; },
   };
@@ -132,7 +139,10 @@ async function handleApi(request, path, ip = '') {
       // Cookie-authenticated writes must come from our own pages (CSRF protection).
       if (!bearer && request.method !== 'GET' && !sameOrigin(request, url)) return json({ error: 'Cross-site request blocked' }, 403);
     } else if (request.method !== 'GET' && !sameOrigin(request, url)) return json({ error: 'Cross-site request blocked' }, 403);
-    return json(await route.fn(c), 200, headers);
+    const out = await route.fn(c);
+    // A few routes (the page preview) answer with HTML rather than JSON.
+    if (out instanceof Response) return out;
+    return json(out, 200, headers);
   } catch (e) {
     const f = friendlyError(e);
     if (!f) { console.error(e); return json({ error: 'Server error' }, 500); }

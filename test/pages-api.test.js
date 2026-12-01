@@ -63,3 +63,26 @@ test('a brand slug that the site uses itself is refused', async () => {
   assert.equal(r.status, 400);
   assert.match(r.body.error, /used by the site itself/);
 });
+
+test('the page preview shows a draft as the public would see it, noindex, with the parts mention', async () => {
+  const b = (await admin.call('POST', '/api/brands', { name: `Fairphone ${tag}` })).body;
+  const d = (await admin.call('POST', '/api/devices', { brand_id: b.id, name: `FP5 ${tag}` })).body;
+  const r = (await admin.call('POST', '/api/repair-types', { name: `Back cover ${tag}` })).body;
+  await admin.call('POST', '/api/offers', { device_id: d.id, repair_type_id: r.id, price_type: 'quote', turnaround: '2 days' });
+  const page = (await admin.call('GET', '/api/pages?type=repair')).body.find((p) => p.device_id === d.id);
+
+  assert.equal((await client(srv.base).call('GET', `/api/pages/${page.id}/preview`)).status, 401);
+  const res = await admin.call('GET', `/api/pages/${page.id}/preview`);
+  assert.equal(res.status, 200);
+  assert.match(res.headers.get('content-type'), /text\/html/);
+  assert.equal(res.headers.get('x-robots-tag'), 'noindex');
+  assert.equal(res.headers.get('x-theme'), 'default');
+  assert.match(res.body, /<meta name="robots" content="noindex">/);
+  assert.ok(res.body.includes(`<h1>FP5 ${tag} back cover ${tag}</h1>`) || res.body.includes(`FP5 ${tag} back cover ${tag} in `));
+  assert.ok(res.body.includes('Ask for a quote'));
+  assert.equal(res.body.match(/parts4cells\.com/g).length, 1);
+  assert.ok(!/<script/i.test(res.body));
+  assert.equal((await admin.call('GET', '/api/pages/999999/preview')).status, 404);
+  // Still a draft, so the public path is not served.
+  assert.equal((await fetch(srv.base + page.path)).status, 404);
+});

@@ -1,13 +1,16 @@
 // Shop settings. Only keys on this allow list can be read or written; anything else is refused.
 // There is no key for the parts supplier and there must never be one (see AGENTS.md rule 2):
 // test/settings.test.js fails if a key that could name, hide or switch a supplier is added.
-const { all, run, tx, audit } = require('./db');
+const { all, run, tx, audit, clearRenderCache } = require('./db');
+const { BUNDLED, DEFAULT_THEME } = require('./theme');
 const { AppError } = require('./errors');
 
 const KEYS = {
   site_name: { max: 100, default: '' },
   timezone: { max: 64, default: 'UTC', check: (v) => { new Intl.DateTimeFormat('en-US', { timeZone: v }); } },
   // Used for offers that do not name their own currency. Empty until the shop sets it: never guessed.
+  // Which bundled theme the public site uses. Themes are data and every page is checked before it is served.
+  theme: { max: 40, default: DEFAULT_THEME, check: (v) => { if (!Object.prototype.hasOwnProperty.call(BUNDLED, v)) throw new Error('bad'); } },
   currency: { max: 3, default: '', upper: true, check: (v) => { if (!/^[A-Z]{3}$/.test(v)) throw new Error('bad'); } },
 };
 
@@ -31,6 +34,7 @@ function updateSettings(patch = {}, actor = '') {
   }
   tx(() => {
     for (const [k, v] of Object.entries(clean)) run('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value', k, v);
+    if (Object.keys(clean).length) clearRenderCache();
   });
   if (Object.keys(clean).length) audit(actor, 'settings.update', Object.keys(clean).join(', '));
   return getSettings();

@@ -6,17 +6,17 @@ OpenRepair Local Pages builds useful, non-duplicate pages for your repair shop, 
 
 It runs in your own free Cloudflare account. You own all your data. There is no subscription, no paid tier and no page limit, and the app sends no data to us: no tracking, no telemetry, no phone-home.
 
-> **Status: early development (v0.4.0).** Setup, sign-in, staff accounts, API keys, the health check, the built-in parts supplier, a REST API for your shop data (locations, areas, devices, repairs, prices, FAQs) and the page plan (which pages your data supports, with redirects when a name changes) are in place. Data entry screens in the admin, page rendering, themes and export are not built yet. We're working on it. See [CHANGELOG.md](CHANGELOG.md) for what works today.
+> **Status: early development (v0.5.0).** Setup, sign-in, staff accounts, API keys, the health check, the built-in parts supplier, a REST API for your shop data (locations, areas, devices, repairs, prices, FAQs), the page plan (which pages your data supports, with redirects when a name changes) and page rendering with the default theme and a preview are in place. Publishing (it waits for the quality check), data entry screens in the admin, schema, sitemap and export are not built yet. We're working on it. See [CHANGELOG.md](CHANGELOG.md) for what works today.
 
 ## What it will do
 
 | Area | Status |
 |---|---|
-| Pages from your own repairs, prices and turnaround times (repair, device, brand, repair type, price list) | We're working on it |
+| Pages from your own repairs, prices and turnaround times (repair, device, brand, repair type, price list) | Rendered and previewable; publishing waits for the quality check |
 | Area pages for the places you serve, only when you add real local detail | We're working on it |
 | Quality check per page: blocks thin, near-duplicate or detail-free pages and tells you what to add | We're working on it |
 | LocalBusiness and Service schema, titles, meta descriptions, canonicals, sitemap, robots, redirects, internal links | We're working on it |
-| One-click shop website with a theme you can restyle | We're working on it |
+| One-click shop website with a theme you can restyle | Default theme done; theme options in the admin: we're working on it |
 | Static HTML export and full data export | We're working on it |
 | CSV import and price list pull from [OpenRepairPOS](https://github.com/turkert/openrepairpos) | We're working on it |
 | Owner setup, staff accounts with three roles (editor, manager, admin), API keys | Available (first version) |
