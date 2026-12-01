@@ -9,6 +9,7 @@ All notable changes to this project are listed here. Dates are in YYYY-MM-DD.
 - Themes: a theme is plain data (templates, partials and CSS), rendered with a small logic-less template language where every value is escaped. The core fills the head and the parts mention after the theme runs. A theme check refuses any theme that drops, repeats, moves or restyles the parts mention, uses script, inline styles, hiding attributes, forms or frames, or loads anything from another host.
 - Default theme "Clean light": system fonts, no script, AA contrast, skip link, works on phones. A built-in fallback theme is used if the chosen theme ever fails, so no page goes out without the parts mention.
 - New setting `theme` (bundled themes only).
+- `wrangler.jsonc` turns off the Wrangler tool's own usage reporting for this project.
 - Preview: `GET /api/pages/:id/preview` shows any planned page, drafts included, as `noindex`.
 - Published pages are served at their paths and cached in the shop's own database (migration 4) until shop data, settings, the theme or the app version change. Publishing itself comes with the quality check in a later version.
 - The health check now runs the theme guard on every bundled theme and the fallback. The startup check runs on the first request.

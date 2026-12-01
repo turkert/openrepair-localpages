@@ -4,6 +4,8 @@
   "main": "src/worker.mjs",
   "compatibility_date": "2026-10-01",
   "compatibility_flags": ["nodejs_compat"],
+  // Turns off the Wrangler command line tool's own usage reporting for this project. The app itself never sends data.
+  "send_metrics": false,
 
   // The admin app's files. Cloudflare serves them straight from its edge.
   // Public site pages, the API and /health are answered by the Worker.
