@@ -28,7 +28,9 @@ test('pages follow the offers and a renamed device leaves a redirect', async () 
   pages = (await admin.call('GET', '/api/pages?type=repair')).body;
   const page = pages.find((p) => p.path === path);
   assert.ok(page, `repair page at ${path}`);
-  assert.equal(page.status, 'draft');
+  assert.equal(page.status, 'blocked', 'a quote offer with no details fails the quality check');
+  assert.equal(page.check.level, 'block');
+  assert.ok(page.check.items.some((i) => i.rule === 'turnaround'));
   assert.equal(page.label, `G42 ${tag} charge port ${tag}`);
   assert.equal((await admin.call('GET', `/api/pages/${page.id}`)).body.path, path);
   assert.equal((await admin.call('GET', '/api/pages/999999')).status, 404);
@@ -85,4 +87,39 @@ test('the page preview shows a draft as the public would see it, noindex, with t
   assert.equal((await admin.call('GET', '/api/pages/999999/preview')).status, 404);
   // Still a draft, so the public path is not served.
   assert.equal((await fetch(srv.base + page.path)).status, 404);
+});
+
+test('publishing over HTTP: a blocked page needs noindex, and every page reports its quality check', async () => {
+  const anon = client(srv.base);
+  assert.equal((await anon.call('POST', '/api/pages/check', {})).status, 401);
+  assert.equal((await anon.call('POST', '/api/pages/publish-ready', {})).status, 401);
+  const b = (await admin.call('POST', '/api/brands', { name: `Sony ${tag}` })).body;
+  const d = (await admin.call('POST', '/api/devices', { brand_id: b.id, name: `Xperia ${tag}` })).body;
+  const r = (await admin.call('POST', '/api/repair-types', { name: `Camera glass ${tag}` })).body;
+  await admin.call('POST', '/api/offers', { device_id: d.id, repair_type_id: r.id, price_type: 'quote' });
+  const page = (await admin.call('GET', '/api/pages?type=repair')).body.find((p) => p.device_id === d.id);
+  assert.equal(page.check.level, 'block');
+  assert.ok(page.check.items.every((i) => i.message && i.level && i.rule));
+
+  const refused = await admin.call('POST', `/api/pages/${page.id}/publish`, {});
+  assert.equal(refused.status, 409);
+  assert.match(refused.body.error, /turnaround/);
+  const ok = await admin.call('POST', `/api/pages/${page.id}/publish`, { noindex: true });
+  assert.equal(ok.status, 200, JSON.stringify(ok.body));
+  assert.equal(ok.body.status, 'published');
+  const live = await fetch(srv.base + page.path);
+  assert.equal(live.status, 200);
+  assert.match(await live.text(), /<meta name="robots" content="noindex">/);
+  assert.equal((await admin.call('POST', `/api/pages/${page.id}/unpublish`, {})).body.status, 'unpublished');
+  assert.equal((await fetch(srv.base + page.path)).status, 404);
+  assert.equal((await admin.call('POST', '/api/pages/999999/publish', { noindex: true })).status, 404);
+
+  const all = await admin.call('POST', '/api/pages/check', {});
+  assert.equal(all.status, 200);
+  assert.ok(all.body.checked >= 1);
+  const s = (await admin.call('GET', '/api/pages/summary')).body;
+  assert.ok(s.by_check.block >= 1);
+  const pr = await admin.call('POST', '/api/pages/publish-ready', {});
+  assert.equal(pr.status, 200);
+  assert.ok(Array.isArray(pr.body.paths));
 });

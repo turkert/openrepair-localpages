@@ -154,6 +154,8 @@ function label(r) {
 function present(r) {
   if (!r) return r;
   const out = { id: r.id, key: r.key, type: r.type, path: r.path, label: label(r), status: r.status, noindex: !!r.noindex };
+  let check = null; try { check = r.check_json ? JSON.parse(r.check_json) : null; } catch { /* rewritten on the next check */ }
+  out.check = check;
   for (const c of REF_COLUMNS) out[c] = r[c] ?? null;
   return Object.assign(out, { first_published_at: r.first_published_at, published_at: r.published_at, created_at: r.created_at, updated_at: r.updated_at });
 }
@@ -171,7 +173,8 @@ function summary() {
   const { conflicts } = desiredPages();
   const byType = Object.fromEntries(all('SELECT type, COUNT(*) AS n FROM pages GROUP BY type').map((r) => [r.type, r.n]));
   const byStatus = Object.fromEntries(all('SELECT status, COUNT(*) AS n FROM pages GROUP BY status').map((r) => [r.status, r.n]));
-  return { total: get('SELECT COUNT(*) AS n FROM pages').n, by_type: byType, by_status: byStatus, conflicts };
+  const byCheck = Object.fromEntries(all('SELECT check_level, COUNT(*) AS n FROM pages WHERE check_level IS NOT NULL GROUP BY check_level').map((r) => [r.check_level, r.n]));
+  return { total: get('SELECT COUNT(*) AS n FROM pages').n, by_type: byType, by_status: byStatus, by_check: byCheck, conflicts };
 }
 
 const listRedirects = () => all('SELECT from_path, to_path, created_at FROM redirects ORDER BY from_path');

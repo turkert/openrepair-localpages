@@ -6,16 +6,17 @@ OpenRepair Local Pages builds useful, non-duplicate pages for your repair shop, 
 
 It runs in your own free Cloudflare account. You own all your data. There is no subscription, no paid tier and no page limit, and the app sends no data to us: no tracking, no telemetry, no phone-home.
 
-> **Status: early development (v0.5.0).** Setup, sign-in, staff accounts, API keys, the health check, the built-in parts supplier, a REST API for your shop data (locations, areas, devices, repairs, prices, FAQs), the page plan (which pages your data supports, with redirects when a name changes) and page rendering with the default theme and a preview are in place. Publishing (it waits for the quality check), data entry screens in the admin, schema, sitemap and export are not built yet. We're working on it. See [CHANGELOG.md](CHANGELOG.md) for what works today.
+> **Status: early development (v0.6.0).** Setup, sign-in, staff accounts, API keys, the health check, the built-in parts supplier, a REST API for your shop data (locations, areas, devices, repairs, prices, FAQs), the page plan (which pages your data supports, with redirects when a name changes) page rendering with the default theme and a preview, and the quality check with publishing through the API are in place. Data entry and publishing screens in the admin, schema, sitemap and export are not built yet. We're working on it. See [CHANGELOG.md](CHANGELOG.md) for what works today.
 
 ## What it will do
 
 | Area | Status |
 |---|---|
-| Pages from your own repairs, prices and turnaround times (repair, device, brand, repair type, price list) | Rendered and previewable; publishing waits for the quality check |
-| Area pages for the places you serve, only when you add real local detail | We're working on it |
-| Quality check per page: blocks thin, near-duplicate or detail-free pages and tells you what to add | We're working on it |
-| LocalBusiness and Service schema, titles, meta descriptions, canonicals, sitemap, robots, redirects, internal links | We're working on it |
+| Pages from your own repairs, prices and turnaround times (repair, device, brand, repair type, price list) | Available through the API (first version) |
+| Area pages for the places you serve, only when you add real local detail | Available through the API (first version) |
+| Quality check per page: blocks thin, near-duplicate or detail-free pages and tells you what to add | Available (first version); a page that fails can only go live as noindex |
+| Titles, meta descriptions, canonicals, redirects, internal links | Available |
+| LocalBusiness and Service schema, sitemap, robots | We're working on it |
 | One-click shop website with a theme you can restyle | Default theme done; theme options in the admin: we're working on it |
 | Static HTML export and full data export | We're working on it |
 | CSV import and price list pull from [OpenRepairPOS](https://github.com/turkert/openrepairpos) | We're working on it |
@@ -47,7 +48,7 @@ The rule is enforced in the code, openly: the supplier lives in [`src/parts-supp
 1. Click the button and sign in to Cloudflare (or create a free account). You also need a free GitHub or GitLab account: Cloudflare copies the project there so you get updates.
 2. Click **Deploy**. Cloudflare gives you a web address like `https://openrepair-localpages.your-name.workers.dev`.
 3. Open `/admin/` on that address right away and create the owner account. The first person to open a new site becomes its admin. To lock that down, add a `SETUP_CODE` variable in Cloudflare (Workers, then openrepair-localpages, then Settings, then Variables and Secrets) before you open it; setup will then ask for that code.
-4. Your public site shows a "not set up yet" page until page publishing is built. The health check is at `/health`.
+4. Your public site shows a "not set up yet" page until you publish the home page (`POST /api/pages/:id/publish`; publishing screens in the admin are coming). The health check is at `/health`.
 
 The default deploy uses only a Worker and a Durable Object with built-in SQLite, which are on Cloudflare's free plan. It adds no KV, R2 or D1, so it never asks for a payment card.
 

@@ -5,6 +5,7 @@ const S = require('./settings');
 const C = require('./catalog');
 const P = require('./planner');
 const R = require('./render');
+const Q = require('./quality');
 const supplier = require('./parts-supplier');
 const { all, tx, audit } = require('./db');
 const { AppError, friendlyError } = require('./errors');
@@ -66,10 +67,17 @@ for (const [table, e] of Object.entries(C.ENTITIES)) {
 }
 
 // Page plan. Pages follow the shop data on their own; sync is there for a check after an import.
-add('GET', '/pages/summary', 'editor', () => P.summary());
+add('GET', '/pages/summary', 'editor', () => { Q.ensureChecks(); return P.summary(); });
 add('POST', '/pages/sync', 'editor', () => P.syncPages());
-add('GET', '/pages', 'editor', (c) => P.listPages(c.query));
+add('GET', '/pages', 'editor', (c) => { Q.ensureChecks(); return P.listPages(c.query); });
+// Quality check for every page now, even if nothing changed (for example after the date moved on).
+add('POST', '/pages/check', 'editor', () => Q.checkAll());
+// Publishing. Editors publish: a page that fails the check can only go live as noindex.
+add('POST', '/pages/publish-ready', 'editor', (c) => Q.publishReady(c.user.name));
+add('POST', '/pages/:id/publish', 'editor', (c) => Q.publishPage(c.id, { noindex: c.body.noindex === true }, c.user.name));
+add('POST', '/pages/:id/unpublish', 'editor', (c) => Q.unpublishPage(c.id, c.user.name));
 add('GET', '/pages/:id', 'editor', (c) => {
+  Q.ensureChecks();
   const p = P.readPage(c.id);
   if (!p) throw new AppError(`No page with id ${c.params.id}`, 404);
   return p;

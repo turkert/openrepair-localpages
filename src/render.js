@@ -385,7 +385,8 @@ function renderRow(page, { origin, preview = false, theme: chosen } = {}) {
   if (!PAGE_TYPES.includes(page.type)) throw new Error(`Unknown page type ${page.type}`);
   const site = loadSite({ preview });
   const { meta, model } = buildModel(site, page);
-  const noindex = preview || !!page.noindex;
+  // A live page that fails the quality check (after a data change) stays reachable but leaves search results.
+  const noindex = preview || !!page.noindex || page.check_level === 'block';
   const canonical = new URL(page.path, origin || 'http://localhost').href;
   const problems = [];
   for (const theme of [chosen || activeTheme(), BUILTIN]) {
@@ -408,6 +409,7 @@ const cacheVersion = () => `${APP_VERSION}|${activeTheme().name}@${activeTheme()
 
 // The public side: the HTML of a published page at this path, or null.
 function renderPublished(path, origin) {
+  require('./quality').ensureChecks(); // loaded here: quality.js builds on this module
   const page = get("SELECT * FROM pages WHERE path = ? AND status = 'published'", path);
   if (!page) return null;
   const key = `${origin}${page.path}`;

@@ -2,6 +2,15 @@
 
 All notable changes to this project are listed here. Dates are in YYYY-MM-DD.
 
+## 0.6.0 (2026-12-02)
+
+- Quality check (migration 5): every page now gets a level (pass, warn or block), a score and a plain to-do list such as "Add a turnaround time for this repair." It runs again after any change to shop data or settings.
+- Blocks: missing shop name, phone or address; missing or repeated titles, headings and search descriptions; unfinished text; repair pages with no turnaround or fewer than 4 real details from the shop; area pages with fewer than 3 local details or under 40 words of the shop's own text; pages that read 80% or more the same as another page once names and numbers are set aside.
+- Warnings: prices not confirmed in 180 days, no question and answer, fewer than two links in, long titles, more than 20 areas, pages 60% the same as another.
+- Publishing: `POST /api/pages/:id/publish`, `POST /api/pages/publish-ready`, `POST /api/pages/:id/unpublish` and `POST /api/pages/check`. A page that fails the check can only go live as `noindex`, by the shop's choice. A live page that starts failing after a data change is served as `noindex` until it is fixed.
+- `GET /api/pages` and `GET /api/pages/:id` include each page's check; `GET /api/pages/summary` counts pages by check level.
+- Tests: every block rule, the near-duplicate check with and without the shop's own text, warnings, stale checks, publishing rules over the API and on the public site. 133 tests pass on Node; the HTTP tests also pass on `wrangler dev`.
+
 ## 0.5.0 (2026-12-01)
 
 - Page rendering: every planned page can now be turned into HTML from the shop's own data. Titles name the repair and the town of the store doing it ("iPhone 15 screen repair in Leeds"). Prices show exactly as typed (fixed, "From", or "Ask for a quote" with no number), with the date the price was last checked. Fields the shop left empty are left out, never filled in.

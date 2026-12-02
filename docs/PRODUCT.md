@@ -2,8 +2,8 @@
 
 What the app does today. The README, website and any guide must agree with this file. If a feature is not under "What it does today", do not claim it.
 
-- **Version described:** 0.5.0
-- **Last checked against the code:** 2026-12-01
+- **Version described:** 0.6.0
+- **Last checked against the code:** 2026-12-02
 - **Source code:** https://github.com/turkert/openrepair-localpages
 - **License:** MIT
 - **Made by:** OpenRepair Local Pages, an independent open source project.
@@ -20,7 +20,7 @@ OpenRepair Local Pages will build local SEO pages for an independent phone repai
 | Hosting on Cloudflare | Free on the Workers Free plan for a typical shop. Cloudflare's limits apply, such as 100,000 requests a day. |
 | Optional extras the shop pays for directly | Its own domain name. |
 
-## What it does today (0.5.0)
+## What it does today (0.6.0)
 
 - Deploys to the shop's own Cloudflare account with the Deploy to Cloudflare button (one Worker, one Durable Object with SQLite; no KV, R2 or D1).
 - Shows a "not set up yet" page at `/` with the parts mention until the home page is published.
@@ -42,7 +42,7 @@ OpenRepair Local Pages will build local SEO pages for an independent phone repai
   - URL slugs are made from the name unless the shop sets one, and must be unique.
   - Editors can add and change shop data; deleting needs a manager. A record that other records still use cannot be deleted; the message says what uses it.
   - Every change is written to the audit log.
-- Page plan (`/api/pages`): the list of pages the shop's data supports, kept up to date after every change. Each starts as a draft; there is no way to publish yet (it comes with the quality check).
+- Page plan (`/api/pages`): the list of pages the shop's data supports, kept up to date after every change. Each new page is checked (see the quality check below) and is then ready or blocked until the shop publishes it.
   - Always: home (`/`) and contact (`/contact/`).
   - Once the shop offers a repair: price list (`/prices/`), brand (`/apple/`), device (`/apple/iphone-15/`), repair (`/apple/iphone-15/screen-repair/`) and repair type (`/repairs/screen-repair/`) pages. Brands, devices and repair types with no offer get no page.
   - One page per area served (`/areas/riverside/`). No page combines a repair with an area.
@@ -57,6 +57,10 @@ OpenRepair Local Pages will build local SEO pages for an independent phone repai
   - Default theme "Clean light": system fonts, no script, AA contrast, skip link, phone friendly. Chosen with the `theme` setting (bundled themes only).
   - Preview of any planned page, drafts included, at `GET /api/pages/:id/preview` (signed in, `noindex`).
   - Published pages are served at their own path and cached in the shop's database until data, settings, theme or app version change.
+- Quality check for every page, run again after any change to shop data or settings (`POST /api/pages/check` runs it on demand). Each page gets a level (pass, warn or block), a score and a plain to-do list in `GET /api/pages`.
+  - Blocks: shop name, a phone number and either a street address or service area only with a town or areas served; title, main heading and search description present and unique on the site; no unfinished text; repair pages need a turnaround and at least 4 real details from the shop (a price, turnaround, warranty, part quality, a repair description, signs you may need it, a question and answer; "in stock" does not count because it is on by default); area pages need 3 local details and at least 40 words of the shop's own text; repair, device, repair type, area and store pages must not read 80% or more the same as another page once names and numbers are set aside (5 word runs).
+  - Warnings (never stop a page): price not confirmed in the last 180 days, no question and answer where the page can show one, fewer than two other pages linking in, title over 60 characters, more than 20 areas, 60% or more the same as another page.
+- Publishing: `POST /api/pages/:id/publish` publishes a page that passes (with or without warnings). A blocked page is refused with its to-do list unless the shop sends `{"noindex": true}`; it then goes live with `noindex` and stays out of search results. `POST /api/pages/publish-ready` publishes every ready page at once, `POST /api/pages/:id/unpublish` takes a page down. A live page that starts failing the check after a data change stays reachable but is served as `noindex` until it is fixed. Every publish is in the audit log.
 - Themes are plain data: templates in a small language where every value is escaped, partials and CSS. The core adds the page head and the parts mention after the theme runs. A theme that drops, repeats, moves, hides or restyles the mention, or uses script, forms, frames, inline styles or anything from another host, is refused. If the chosen theme fails, the page is rendered with the built-in fallback theme instead.
 - Audit log of setup, user, settings and API key changes (admin only, `GET /api/audit-log`).
 - Cross-site protection: signed-in writes must come from the site's own pages.
@@ -64,7 +68,7 @@ OpenRepair Local Pages will build local SEO pages for an independent phone repai
 
 ## Not built yet (we're working on it)
 
-Data entry screens for shop data in the admin, CSV import, OpenRepairPOS price pull, publishing, quality check, theme options in the admin, more themes, theme upload, schema, sitemap, static export, webhooks, MCP server, analytics by provider, IndexNow, quote form.
+Data entry screens for shop data in the admin, CSV import, OpenRepairPOS price pull, publishing screens in the admin, warning levels the shop can change, theme options in the admin, more themes, theme upload, schema, sitemap, static export, webhooks, MCP server, analytics by provider, IndexNow, quote form.
 
 ## Built-in parts supplier
 

@@ -31,6 +31,7 @@ npm run cf:check       # wrangler deploy --dry-run (bundles without deploying)
 | `src/template.js`, `src/theme.js`, `src/themes/` | Theme language (escaped values, no raw output), theme check and guard, bundled themes (plain data) and the built-in fallback theme. Themes never place, style or name the parts mention |
 | `src/render.js` | Renderer: page model from shop data, core head and parts mention, verifier, fallback, render cache |
 | `src/planner.js` | Page planner: which pages the shop data supports, their paths, redirects on slug change. Never plan pages from keyword or town lists |
+| `src/quality.js` | Quality check per page (block and warn rules, near-duplicate check) and publishing. Blocked pages go live only as noindex |
 | `src/api.js` | REST API router: access level per route, CSRF check, plain errors |
 | `src/app.js` | Framework-free fetch handler shared by both runtimes; security headers |
 | `server.js` / `src/worker.mjs` | Node.js entry / Cloudflare Worker and Durable Object entry |

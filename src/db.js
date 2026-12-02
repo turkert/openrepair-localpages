@@ -91,6 +91,12 @@ const MIGRATIONS = [
   CREATE TABLE render_cache (
     key TEXT PRIMARY KEY, version TEXT NOT NULL, html TEXT NOT NULL, created_at TEXT DEFAULT CURRENT_TIMESTAMP);
   `,
+  // 5: quality check results per page (src/quality.js): pass, warn or block, plus the to-do list as JSON.
+  `
+  ALTER TABLE pages ADD COLUMN check_level TEXT CHECK (check_level IN ('pass', 'warn', 'block'));
+  ALTER TABLE pages ADD COLUMN check_json TEXT;
+  ALTER TABLE pages ADD COLUMN checked_at TEXT;
+  `,
 ];
 
 function migrate() {
@@ -116,8 +122,12 @@ function schemaStatus() {
 function kvGet(key) { return get('SELECT value FROM kv WHERE key = ?', key)?.value; }
 function kvSet(key, value) { run('INSERT INTO kv (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value', key, value); }
 
-// Rendered pages depend on all shop data and settings, so any change clears the whole cache.
-function clearRenderCache() { run('DELETE FROM render_cache'); }
+// Rendered pages and quality checks depend on all shop data and settings, so any change clears the
+// whole cache and marks the checks for a fresh run.
+function clearRenderCache() {
+  run('DELETE FROM render_cache');
+  kvSet('quality_stale', '1');
+}
 
 function audit(actor, action, detail = '') {
   run('INSERT INTO audit_log (actor, action, detail) VALUES (?, ?, ?)', actor || '', action, String(detail).slice(0, 500));
