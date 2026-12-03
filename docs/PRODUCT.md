@@ -2,8 +2,8 @@
 
 What the app does today. The README, website and any guide must agree with this file. If a feature is not under "What it does today", do not claim it.
 
-- **Version described:** 0.6.0
-- **Last checked against the code:** 2026-12-02
+- **Version described:** 0.7.0
+- **Last checked against the code:** 2026-12-03
 - **Source code:** https://github.com/turkert/openrepair-localpages
 - **License:** MIT
 - **Made by:** OpenRepair Local Pages, an independent open source project.
@@ -20,7 +20,7 @@ OpenRepair Local Pages will build local SEO pages for an independent phone repai
 | Hosting on Cloudflare | Free on the Workers Free plan for a typical shop. Cloudflare's limits apply, such as 100,000 requests a day. |
 | Optional extras the shop pays for directly | Its own domain name. |
 
-## What it does today (0.6.0)
+## What it does today (0.7.0)
 
 - Deploys to the shop's own Cloudflare account with the Deploy to Cloudflare button (one Worker, one Durable Object with SQLite; no KV, R2 or D1).
 - Shows a "not set up yet" page at `/` with the parts mention until the home page is published.
@@ -30,7 +30,7 @@ OpenRepair Local Pages will build local SEO pages for an independent phone repai
 - Sign-in with email and password. Passwords are stored as PBKDF2-SHA256 hashes. Sessions last 14 days in an HttpOnly cookie and end on sign-out, password change, role change or deactivation. 10 failed sign-ins per email and address in 15 minutes are blocked for 15 minutes.
 - Staff accounts with three roles: editor (shop data), manager (also settings), admin (also users and API keys). The last active admin cannot be removed.
 - API keys (`orlp_...`) for the shop's own tools, created by an admin, shown once, stored only as a hash, revocable. A key has manager rights and cannot manage users or keys.
-- Site settings through an allow list: site name, time zone and shop currency (a three letter code, empty until the shop sets it). Unknown keys are refused. There is no settings key for the parts supplier.
+- Site settings through an allow list: site name, time zone, shop currency (a three letter code, empty until the shop sets it), theme, business type for structured data (`MobilePhoneStore` by default, or `ElectronicsStore` or `LocalBusiness`) and FAQ markup (`off` by default). Unknown keys are refused. There is no settings key for the parts supplier.
 - Shop data through the REST API (`/api/...`, session or API key). Every value is entered by the shop; the app fills in nothing:
   - Shop details (`/api/shop`): name, phone, email, about text, year opened, payment methods, warranty terms, languages, service area only.
   - Locations (`/api/locations`): name, address, country code, coordinates, phone, opening hours per day.
@@ -58,8 +58,16 @@ OpenRepair Local Pages will build local SEO pages for an independent phone repai
   - Preview of any planned page, drafts included, at `GET /api/pages/:id/preview` (signed in, `noindex`).
   - Published pages are served at their own path and cached in the shop's database until data, settings, theme or app version change.
 - Quality check for every page, run again after any change to shop data or settings (`POST /api/pages/check` runs it on demand). Each page gets a level (pass, warn or block), a score and a plain to-do list in `GET /api/pages`.
-  - Blocks: shop name, a phone number and either a street address or service area only with a town or areas served; title, main heading and search description present and unique on the site; no unfinished text; repair pages need a turnaround and at least 4 real details from the shop (a price, turnaround, warranty, part quality, a repair description, signs you may need it, a question and answer; "in stock" does not count because it is on by default); area pages need 3 local details and at least 40 words of the shop's own text; repair, device, repair type, area and store pages must not read 80% or more the same as another page once names and numbers are set aside (5 word runs).
+  - Blocks: shop name, a phone number and either a street address or service area only with a town or areas served; title, main heading and search description present and unique on the site; no unfinished text; structured data that matches the visible page; repair pages need a turnaround and at least 4 real details from the shop (a price, turnaround, warranty, part quality, a repair description, signs you may need it, a question and answer; "in stock" does not count because it is on by default); area pages need 3 local details and at least 40 words of the shop's own text; repair, device, repair type, area and store pages must not read 80% or more the same as another page once names and numbers are set aside (5 word runs).
   - Warnings (never stop a page): price not confirmed in the last 180 days, no question and answer where the page can show one, fewer than two other pages linking in, title over 60 characters, more than 20 areas, 60% or more the same as another page.
+- Structured data (JSON-LD) on every public page, built only from what that page shows:
+  - One store entry (type from the `business_type` setting) per store shown on the page, with a stable `@id`, name, phone, address with country code, coordinates and opening hours. Service area shops get their town as the area served and no street address or coordinates.
+  - A `Service` on repair and repair type pages, pointing at the store that does it. An `Offer` only when the shop typed the price, in the offer's currency; a "From" price is a minimum price; a quote on request has no price.
+  - `BreadcrumbList` from the breadcrumbs the page shows, and `WebSite` on the home page.
+  - `FAQPage` only when the shop sets `faq_markup` to `on`.
+  - Never review or rating markup, and never the parts supplier.
+  - The quality check blocks a page whose markup names anything the page does not show.
+- `/sitemap.xml`: published pages that search engines may index (not `noindex`, not blocked), home first. No last modified dates yet. `/robots.txt` keeps `/admin/` and `/api/` out and points at the sitemap.
 - Publishing: `POST /api/pages/:id/publish` publishes a page that passes (with or without warnings). A blocked page is refused with its to-do list unless the shop sends `{"noindex": true}`; it then goes live with `noindex` and stays out of search results. `POST /api/pages/publish-ready` publishes every ready page at once, `POST /api/pages/:id/unpublish` takes a page down. A live page that starts failing the check after a data change stays reachable but is served as `noindex` until it is fixed. Every publish is in the audit log.
 - Themes are plain data: templates in a small language where every value is escaped, partials and CSS. The core adds the page head and the parts mention after the theme runs. A theme that drops, repeats, moves, hides or restyles the mention, or uses script, forms, frames, inline styles or anything from another host, is refused. If the chosen theme fails, the page is rendered with the built-in fallback theme instead.
 - Audit log of setup, user, settings and API key changes (admin only, `GET /api/audit-log`).
@@ -68,7 +76,7 @@ OpenRepair Local Pages will build local SEO pages for an independent phone repai
 
 ## Not built yet (we're working on it)
 
-Data entry screens for shop data in the admin, CSV import, OpenRepairPOS price pull, publishing screens in the admin, warning levels the shop can change, theme options in the admin, more themes, theme upload, schema, sitemap, static export, webhooks, MCP server, analytics by provider, IndexNow, quote form.
+Data entry screens for shop data in the admin, CSV import, OpenRepairPOS price pull, publishing screens in the admin, warning levels the shop can change, theme options in the admin, more themes, theme upload, last modified dates in the sitemap, static export, webhooks, MCP server, analytics by provider, IndexNow, quote form.
 
 ## Built-in parts supplier
 

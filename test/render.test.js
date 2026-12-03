@@ -136,7 +136,7 @@ test('the public site serves published pages only, with the parts mention', asyn
   assert.equal(r.status, 200);
   assert.match(body, /<h1>Fix It Fast: phone repair in Leeds<\/h1>/);
   assert.ok(verifyPage(body).ok);
-  assert.ok(!/<script/i.test(body), 'public pages need no script');
+  assert.ok(!/<script(?! type="application\/ld\+json")/i.test(body), 'public pages run no script; only a JSON-LD data block');
   assert.ok(r.headers.get('content-security-policy').includes("script-src 'self'"));
 });
 

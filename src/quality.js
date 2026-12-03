@@ -9,7 +9,8 @@
 // (unique titles, near-duplicate text, links pointing at a page). Any change to shop data or settings
 // marks the results stale; they are worked out again the next time they are needed.
 const { all, get, run, tx, kvGet, kvSet, audit, clearRenderCache } = require('./db');
-const { buildModel, loadSite } = require('./render');
+const { buildModel, loadSite, schemaFor } = require('./render');
+const { notVisible, forbiddenKeys } = require('./schema');
 const { AppError } = require('./errors');
 
 const LIMITS = Object.freeze({
@@ -180,6 +181,12 @@ function checkAll({ now = Date.now() } = {}) {
         const same = others(descriptions, meta.description.toLowerCase(), page.path);
         if (same.length) block('unique_description', `Another page has the same search description (${same[0]}). Add text that is different for each.`);
       }
+      // The structured data may only state what a visitor can see on the page.
+      const schema = schemaFor(site, page, built);
+      const hidden = notVisible(schema.visible, model);
+      if (hidden.length) block('schema', `The page markup for search engines names "${hidden[0].slice(0, 60)}", but the page does not show it. Check the store details and prices this page uses.`);
+      const banned = forbiddenKeys(schema.graph);
+      if (banned.length) block('schema', `The page markup for search engines contains "${banned[0]}", which this app never adds.`);
       if (meta.title.length > LIMITS.TITLE_CHARS) warn('title_length', `The title has ${meta.title.length} characters. Search results usually show about ${LIMITS.TITLE_CHARS}; a shorter shop or device name helps.`);
       if (FAQ_TYPES.includes(page.type) && !model.faqs) warn('faq', 'Add at least one question and answer that fits this page.');
       if (page.path !== '/' && (inbound.get(page.path) || 0) < LIMITS.MIN_INBOUND) warn('inbound_links', 'Fewer than two other pages link here. Publishing the related device, brand or repair pages adds links.');

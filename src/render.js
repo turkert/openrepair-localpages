@@ -13,6 +13,7 @@ const { applyTheme, themeByName, BUILTIN, PAGE_TYPES } = require('./theme');
 const { verifyPage } = require('./verify-page');
 const { notSetUpPage, esc } = require('./layout');
 const supplier = require('./parts-supplier');
+const { buildSchema, jsonLdHtml } = require('./schema');
 const { version: APP_VERSION } = require('../package.json');
 
 const DAY_NAMES = { mon: 'Monday', tue: 'Tuesday', wed: 'Wednesday', thu: 'Thursday', fri: 'Friday', sat: 'Saturday', sun: 'Sunday' };
@@ -175,6 +176,7 @@ const BUILD = {
       ],
       stores: storesBlock(site, site.locations),
       faqs: faqBlock('shop', null),
+      _schema: { locs: site.locations },
     };
   },
 
@@ -198,6 +200,7 @@ const BUILD = {
       description: clip(`${h1} at ${site.name}. Models we repair: ${devices.map((d) => d.name).join(', ')}.`),
       groups: [group(`${brand.name} models we repair`, devices.map((d) => ({ label: d.name, href: site.href(`device:${d.id}`) })))],
       stores: storesBlock(site, site.locations),
+      _schema: { locs: site.locations },
     };
   },
 
@@ -214,6 +217,7 @@ const BUILD = {
       faqs: faqBlock('device', d.id),
       groups: [group(`Other ${d.brand_name} models`, others.map((x) => ({ label: x.name, href: site.href(`device:${x.id}`) })))],
       stores: storesBlock(site, site.locations),
+      _schema: { locs: site.locations },
     };
   },
 
@@ -246,6 +250,7 @@ const BUILD = {
         group(`Other ${o.device_name} repairs`, siblings.map((s) => ({ label: s.repair_name, href: site.href(offerKey(s)) }))),
         group(`${o.repair_name} for other models`, models.map((m) => ({ label: m.device_name, href: site.href(offerKey(m)) }))),
       ],
+      _schema: { locs: stores, service: { name: base, type: o.repair_name, city, offer: o } },
     };
   },
 
@@ -260,6 +265,7 @@ const BUILD = {
       tables: [table('Prices by model', offerRows(site, offers, (o) => `${o.device_name}${o.location_id && site.several ? ` (${site.locations.find((l) => l.id === o.location_id)?.name})` : ''}`))],
       faqs: faqBlock('repair_type', rt.id),
       stores: storesBlock(site, site.locations),
+      _schema: { locs: site.locations, service: { name: rt.name, type: rt.name, city: cityOf(site, null) } },
     };
   },
 
@@ -277,6 +283,7 @@ const BUILD = {
       groups: [group('Repairs we do', types.map((t) => ({ label: t.name, href: site.href(`repair_type:${t.id}`) })))],
       faqs: faqBlock('area', a.id),
       stores: storesBlock(site, serving, serving.length > 1 ? 'Stores serving this area' : 'The store serving this area'),
+      _schema: { locs: serving },
     };
   },
 
@@ -294,6 +301,7 @@ const BUILD = {
       stores: { heading: 'Address and opening hours', items: [{ ...storeOf(site, l), name: l.name, href: null }] },
       tables: [table('Repairs at this store', offerRows(site, mine, (o) => `${o.device_name} ${lcFirst(o.repair_name)}`))],
       groups: [group('Areas this store serves', areas.map((a) => ({ label: a.name, href: site.href(`area:${a.id}`) })))],
+      _schema: { locs: [l] },
     };
   },
 
@@ -304,6 +312,7 @@ const BUILD = {
       description: clip(`${h1}${site.shop.phone ? `: ${site.shop.phone}` : ''}. Address and opening hours.`),
       stores: storesBlock(site, site.locations),
       facts: facts([['Phone', site.shop.phone], ['Email', site.shop.email], ['Payment', site.shop.payment_methods], ['Languages', site.shop.languages]]),
+      _schema: { locs: site.locations },
     };
   },
 
@@ -340,6 +349,7 @@ function buildModel(site, page) {
     ? { phone: site.shop.phone || null, phone_href: site.shop.phone ? telHref(site.shop.phone) : null, email: site.shop.email || null, email_href: site.shop.email ? `mailto:${site.shop.email}` : null }
     : null;
   return {
+    hints: b._schema || {},
     meta: { title: b.title.includes(site.name) ? b.title : `${b.title} | ${site.name}`, description: b.description },
     model: {
       lang: 'en',
@@ -360,7 +370,7 @@ function buildModel(site, page) {
   };
 }
 
-function headHtml(meta, { canonical, noindex, css, siteName }) {
+function headHtml(meta, { canonical, noindex, css, siteName, jsonLd = '' }) {
   return [
     '<meta charset="utf-8">',
     '<meta name="viewport" content="width=device-width, initial-scale=1">',
@@ -374,8 +384,12 @@ function headHtml(meta, { canonical, noindex, css, siteName }) {
     `<meta property="og:url" content="${esc(canonical)}">`,
     `<meta property="og:site_name" content="${esc(siteName)}">`,
     `<style>${css}\n${CORE_CSS}</style>`,
+    jsonLd,
   ].filter(Boolean).join('\n');
 }
+
+// Structured data for a page built by buildModel.
+const schemaFor = (site, page, built, origin) => buildSchema(site, page, built.model, built.hints, { origin: origin || 'http://localhost', money });
 
 const activeTheme = () => themeByName(getSettings().theme);
 
@@ -384,7 +398,8 @@ const activeTheme = () => themeByName(getSettings().theme);
 function renderRow(page, { origin, preview = false, theme: chosen } = {}) {
   if (!PAGE_TYPES.includes(page.type)) throw new Error(`Unknown page type ${page.type}`);
   const site = loadSite({ preview });
-  const { meta, model } = buildModel(site, page);
+  const { meta, model, hints } = buildModel(site, page);
+  const jsonLd = jsonLdHtml(schemaFor(site, page, { model, hints }, origin).graph);
   // A live page that fails the quality check (after a data change) stays reachable but leaves search results.
   const noindex = preview || !!page.noindex || page.check_level === 'block';
   const canonical = new URL(page.path, origin || 'http://localhost').href;
@@ -392,7 +407,7 @@ function renderRow(page, { origin, preview = false, theme: chosen } = {}) {
   for (const theme of [chosen || activeTheme(), BUILTIN]) {
     try {
       const html = applyTheme(theme, page.type, model, {
-        head: headHtml(meta, { canonical, noindex, css: theme.css, siteName: site.name }),
+        head: headHtml(meta, { canonical, noindex, css: theme.css, siteName: site.name, jsonLd }),
         parts: supplier.mentionHtml(),
       });
       const v = verifyPage(html);
@@ -431,4 +446,4 @@ function previewPage(id, origin) {
   return renderRow(page, { origin, preview: true });
 }
 
-module.exports = { renderRow, renderPublished, previewPage, clearRenderCache, buildModel, loadSite, priceText, hoursRows, money, CORE_CSS };
+module.exports = { renderRow, renderPublished, previewPage, clearRenderCache, buildModel, loadSite, schemaFor, priceText, hoursRows, money, CORE_CSS };

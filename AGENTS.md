@@ -31,6 +31,8 @@ npm run cf:check       # wrangler deploy --dry-run (bundles without deploying)
 | `src/template.js`, `src/theme.js`, `src/themes/` | Theme language (escaped values, no raw output), theme check and guard, bundled themes (plain data) and the built-in fallback theme. Themes never place, style or name the parts mention |
 | `src/render.js` | Renderer: page model from shop data, core head and parts mention, verifier, fallback, render cache |
 | `src/planner.js` | Page planner: which pages the shop data supports, their paths, redirects on slug change. Never plan pages from keyword or town lists |
+| `src/schema.js` | JSON-LD from the page model only (stores, Service, breadcrumbs). Never review, rating or supplier markup; every value must be visible on the page |
+| `src/sitemap.js` | sitemap.xml (published, indexable, not blocked pages) and robots.txt |
 | `src/quality.js` | Quality check per page (block and warn rules, near-duplicate check) and publishing. Blocked pages go live only as noindex |
 | `src/api.js` | REST API router: access level per route, CSRF check, plain errors |
 | `src/app.js` | Framework-free fetch handler shared by both runtimes; security headers |
@@ -47,7 +49,7 @@ npm run cf:check       # wrangler deploy --dry-run (bundles without deploying)
 4. **Search engine guidelines.** Pages come only from real shop data. No doorway pages, no mass near-duplicates, no invented prices, part numbers, statistics, reviews or testimonials. Unbuilt features are described as "we're working on it".
 5. **Runs on both runtimes.** Web-standard `Request`/`Response` in shared code, no Node-only APIs outside `server.js` and test files. No new runtime dependencies without a strong reason.
 6. **Free plan only by default.** No KV, R2 or D1 binding in the default `wrangler.jsonc`.
-7. **Frontend:** strict Content-Security-Policy, no inline scripts or inline event handlers. Public pages need no script.
+7. **Frontend:** strict Content-Security-Policy, no inline scripts or inline event handlers. Public pages run no script; the only script tag is the core's JSON-LD data block.
 
 ## When you change behaviour
 

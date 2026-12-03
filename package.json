@@ -1,6 +1,6 @@
 {
   "name": "openrepair-localpages",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "Free, open source local SEO pages for independent phone repair shops, built from the shop's own repairs, prices and service area. One-click deploy to your own Cloudflare account.",
   "main": "server.js",
   "private": true,

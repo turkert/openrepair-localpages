@@ -4,13 +4,18 @@
 const { all, run, tx, audit, clearRenderCache } = require('./db');
 const { BUNDLED, DEFAULT_THEME } = require('./theme');
 const { AppError } = require('./errors');
+const { BUSINESS_TYPES } = require('./schema');
 
 const KEYS = {
   site_name: { max: 100, default: '' },
   timezone: { max: 64, default: 'UTC', check: (v) => { new Intl.DateTimeFormat('en-US', { timeZone: v }); } },
-  // Used for offers that do not name their own currency. Empty until the shop sets it: never guessed.
   // Which bundled theme the public site uses. Themes are data and every page is checked before it is served.
   theme: { max: 40, default: DEFAULT_THEME, check: (v) => { if (!Object.prototype.hasOwnProperty.call(BUNDLED, v)) throw new Error('bad'); } },
+  // The schema.org type for each store in the page markup. MobilePhoneStore fits most repair shops.
+  business_type: { max: 40, default: BUSINESS_TYPES[0], check: (v) => { if (!BUSINESS_TYPES.includes(v)) throw new Error('bad'); } },
+  // FAQPage markup. Off by default: Google shows FAQ results only for well known government and health sites.
+  faq_markup: { max: 3, default: 'off', check: (v) => { if (!['on', 'off'].includes(v)) throw new Error('bad'); } },
+  // Used for offers that do not name their own currency. Empty until the shop sets it: never guessed.
   currency: { max: 3, default: '', upper: true, check: (v) => { if (!/^[A-Z]{3}$/.test(v)) throw new Error('bad'); } },
 };
 

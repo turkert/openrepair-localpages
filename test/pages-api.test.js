@@ -83,7 +83,7 @@ test('the page preview shows a draft as the public would see it, noindex, with t
   assert.ok(res.body.includes(`<h1>FP5 ${tag} back cover ${tag}</h1>`) || res.body.includes(`FP5 ${tag} back cover ${tag} in `));
   assert.ok(res.body.includes('Ask for a quote'));
   assert.equal(res.body.match(/parts4cells\.com/g).length, 1);
-  assert.ok(!/<script/i.test(res.body));
+  assert.ok(!/<script(?! type="application\/ld\+json")/i.test(res.body), 'no script except structured data');
   assert.equal((await admin.call('GET', '/api/pages/999999/preview')).status, 404);
   // Still a draft, so the public path is not served.
   assert.equal((await fetch(srv.base + page.path)).status, 404);

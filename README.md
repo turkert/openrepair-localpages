@@ -6,7 +6,7 @@ OpenRepair Local Pages builds useful, non-duplicate pages for your repair shop, 
 
 It runs in your own free Cloudflare account. You own all your data. There is no subscription, no paid tier and no page limit, and the app sends no data to us: no tracking, no telemetry, no phone-home.
 
-> **Status: early development (v0.6.0).** Setup, sign-in, staff accounts, API keys, the health check, the built-in parts supplier, a REST API for your shop data (locations, areas, devices, repairs, prices, FAQs), the page plan (which pages your data supports, with redirects when a name changes) page rendering with the default theme and a preview, and the quality check with publishing through the API are in place. Data entry and publishing screens in the admin, schema, sitemap and export are not built yet. We're working on it. See [CHANGELOG.md](CHANGELOG.md) for what works today.
+> **Status: early development (v0.7.0).** Setup, sign-in, staff accounts, API keys, the health check, the built-in parts supplier, a REST API for your shop data (locations, areas, devices, repairs, prices, FAQs), the page plan (which pages your data supports, with redirects when a name changes) page rendering with the default theme and a preview, the quality check with publishing through the API, structured data (LocalBusiness, Service, breadcrumbs), sitemap.xml and robots.txt are in place. Data entry and publishing screens in the admin and export are not built yet. We're working on it. See [CHANGELOG.md](CHANGELOG.md) for what works today.
 
 ## What it will do
 
@@ -16,7 +16,7 @@ It runs in your own free Cloudflare account. You own all your data. There is no 
 | Area pages for the places you serve, only when you add real local detail | Available through the API (first version) |
 | Quality check per page: blocks thin, near-duplicate or detail-free pages and tells you what to add | Available (first version); a page that fails can only go live as noindex |
 | Titles, meta descriptions, canonicals, redirects, internal links | Available |
-| LocalBusiness and Service schema, sitemap, robots | We're working on it |
+| LocalBusiness and Service schema, sitemap, robots | Available (first version); markup only states what the page shows, never reviews |
 | One-click shop website with a theme you can restyle | Default theme done; theme options in the admin: we're working on it |
 | Static HTML export and full data export | We're working on it |
 | CSV import and price list pull from [OpenRepairPOS](https://github.com/turkert/openrepairpos) | We're working on it |

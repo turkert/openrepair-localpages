@@ -6,6 +6,7 @@ const { notSetUpPage } = require('./layout');
 const { handleApi } = require('./api');
 const { resolvePath } = require('./planner');
 const { renderPublished } = require('./render');
+const { sitemapXml, robotsTxt } = require('./sitemap');
 const db = require('./db');
 
 const SECURITY_HEADERS = {
@@ -49,6 +50,8 @@ async function handle(request, serveAsset, ip = '') {
   } else if (path.startsWith('/api/')) res = await handleApi(request, path.slice(4), ip);
   else if (path === '/admin') res = Response.redirect(new URL('/admin/', url), 301);
   else if (path.startsWith('/admin/')) res = await serveAsset(path.endsWith('/') ? `${path}index.html` : path);
+  else if (path === '/robots.txt') res = new Response(robotsTxt(url.origin), { headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
+  else if (path === '/sitemap.xml' && db.hasDriver()) res = new Response(sitemapXml(url.origin), { headers: { 'Content-Type': 'application/xml; charset=utf-8' } });
   else if ((request.method === 'GET' || request.method === 'HEAD') && db.hasDriver() && (page = renderPublished(path, url.origin))) {
     // The renderer has already run the output verifier; it runs again here as the last gate before serving.
     res = publicPage(page.html);

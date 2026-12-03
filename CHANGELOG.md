@@ -2,6 +2,17 @@
 
 All notable changes to this project are listed here. Dates are in YYYY-MM-DD.
 
+## 0.7.0 (2026-12-03)
+
+- Structured data: every public page now carries JSON-LD built only from what that page shows. One `MobilePhoneStore` per store on the page (name, phone, address, coordinates, opening hours) with a stable `@id`; a `Service` on repair and repair type pages that points at the store doing it, with an `Offer` only when the shop typed the price (a "From" price uses `minPrice`; a quote on request has no price); `BreadcrumbList` from the visible breadcrumbs; `WebSite` on the home page.
+- Service area shops get no street address or coordinates in the markup, only their town.
+- No review, rating or supplier markup is ever added. The parts supplier never appears in structured data.
+- New settings: `business_type` (`MobilePhoneStore`, `ElectronicsStore` or `LocalBusiness`) and `faq_markup` (`off` by default, since Google shows FAQ results only for well known government and health sites).
+- Quality check: new block rule `schema`. A page whose markup names something the page does not show, or carries review or rating markup, is blocked.
+- `/sitemap.xml` lists published pages that search engines may index: not `noindex`, not blocked by the quality check. `/robots.txt` keeps `/admin/` and `/api/` out of search results and points at the sitemap.
+- The JSON-LD block is data, not script: public pages still run no script, and shop text cannot close the block.
+- Tests: markup per page type, prices as typed, no review or supplier markup on any page, every markup value visible on the page, service area shops, settings, escaping, sitemap contents, robots. 142 tests pass on Node; the HTTP tests also pass on `wrangler dev`.
+
 ## 0.6.0 (2026-12-02)
 
 - Quality check (migration 5): every page now gets a level (pass, warn or block), a score and a plain to-do list such as "Add a turnaround time for this repair." It runs again after any change to shop data or settings.
